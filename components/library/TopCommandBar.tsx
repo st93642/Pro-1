@@ -129,9 +129,9 @@ export default function TopCommandBar(props: TopCommandBarProps) {
     "w-full flex items-center justify-between gap-4 px-3 py-1.5 text-left text-sm text-slate-700 hover:bg-slate-100 hover:text-slate-950 disabled:opacity-40 disabled:pointer-events-none dark:text-slate-200 dark:hover:bg-slate-800 dark:hover:text-white transition-colors";
 
   return (
-    <header className="h-14 shrink-0 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 sm:px-6 flex items-center justify-between gap-8">
+    <header className="min-h-14 shrink-0 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 sm:px-6 py-2 lg:py-0 flex flex-wrap lg:flex-nowrap items-center justify-between gap-x-3 gap-y-2 lg:gap-6">
       {/* Zone 1: Brand wordmark + back to C++ presentation */}
-      <div className="flex items-center gap-3 shrink-0">
+      <div className="flex items-center gap-2 sm:gap-3 min-w-0">
         <Link
           href="/"
           className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 hover:text-blue-600 dark:text-slate-300 dark:hover:text-sky-400 transition-colors whitespace-nowrap shrink-0"
@@ -149,7 +149,7 @@ export default function TopCommandBar(props: TopCommandBarProps) {
       </div>
 
       {/* Zone 2: Desktop menu triggers */}
-      <nav ref={navRef} aria-label="Workspace menus" className="flex items-center gap-1 sm:gap-2">
+      <nav ref={navRef} aria-label="Workspace menus" className="order-3 lg:order-2 w-full lg:w-auto flex flex-wrap items-center gap-1 sm:gap-1.5 border-t border-slate-100 dark:border-slate-800 pt-1.5 lg:border-t-0 lg:pt-0">
         {/* File menu */}
         <div className="relative">
           <button
@@ -483,7 +483,7 @@ export default function TopCommandBar(props: TopCommandBarProps) {
                 exit={{ opacity: 0, y: -4 }}
                 transition={{ duration: 0.14 }}
                 role="menu"
-                className="absolute left-0 mt-1.5 w-64 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 py-1.5 shadow-lg z-40"
+                className="absolute right-0 sm:left-0 sm:right-auto mt-1.5 w-64 max-w-[calc(100vw-1.5rem)] rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 py-1.5 shadow-lg z-40"
               >
                 {DATASET_ITEMS.map((item) => {
                   const active = props.datasetId === item.id;
@@ -512,7 +512,7 @@ export default function TopCommandBar(props: TopCommandBarProps) {
       </nav>
 
       {/* Zone 3: Single primary action */}
-      <div className="flex items-center shrink-0">
+      <div className="order-2 lg:order-3 flex items-center shrink-0">
         <button
           type="button"
           onClick={props.onSave}

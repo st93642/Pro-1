@@ -45,7 +45,7 @@ const CRASH_POINTS: CrashPoint[] = [
     journalState: "valid_crc",
     replacedCount: 0,
     recoveryRu:
-      "При следующем старте recoverJournal() проверяет magic LIBJRNL1 и CRC-32 — оба валидны! Дописывает новые books.bin и readers.bin из журнала, затем удаляет журнал.",
+      "При следующем старте recoverJournal() проверяет magic LIBJRNL1 и CRC-32: оба валидны! Дописывает новые books.bin и readers.bin из журнала, затем удаляет журнал.",
     discardRu:
       "replacedCount == 0: если пользователь нажмёт Discard после ошибки диска до замены файлов, libraryDropSave может безопасно удалить журнал.",
   },
@@ -86,7 +86,7 @@ const CRASH_POINTS: CrashPoint[] = [
     journalState: "valid_crc",
     replacedCount: 2,
     recoveryRu:
-      "recoverJournal() идемпотентно повторяет запись тех же новых данных из валидного журнала и удаляет library.journal — результат абсолютно корректен.",
+      "recoverJournal() идемпотентно повторяет запись тех же новых данных из валидного журнала и удаляет library.journal: результат абсолютно корректен.",
     discardRu: "Оба файла уже обновлены, данные сохранены полностью.",
   },
   {
@@ -99,7 +99,7 @@ const CRASH_POINTS: CrashPoint[] = [
     journalState: "removed",
     replacedCount: 2,
     recoveryRu:
-      "library.journal отсутствует — обычный быстрый запуск: loadRecords() читает books.bin и readers.bin и проверяет инварианты в validateLoadedData().",
+      "library.journal отсутствует: обычный быстрый запуск: loadRecords() читает books.bin и readers.bin и проверяет инварианты в validateLoadedData().",
     discardRu: "Несохранённых изменений нет.",
   },
 ];

@@ -248,6 +248,11 @@ export default function ArchitectureMap3D({
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.shadowMap.enabled = !isSoftwareGl;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    const handleContextLost = (event: Event) => {
+      event.preventDefault();
+      setWebglError("Контекст WebGL был потерян. Переключитесь на 2D-чертёж или перезагрузите страницу.");
+    };
+    renderer.domElement.addEventListener("webglcontextlost", handleContextLost, false);
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
@@ -812,6 +817,7 @@ export default function ArchitectureMap3D({
       renderer.domElement.removeEventListener("pointermove", handlePointerMove);
       renderer.domElement.removeEventListener("pointerdown", handlePointerDown);
       renderer.domElement.removeEventListener("pointerup", handlePointerUp);
+      renderer.domElement.removeEventListener("webglcontextlost", handleContextLost, false);
       for (const c of conduits) {
         c.mesh.geometry.dispose();
         c.mat.dispose();

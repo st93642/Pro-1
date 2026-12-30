@@ -37,22 +37,26 @@ export default function PresentationShell({ payload }: PresentationShellProps) {
 
   const goToSlide = useCallback((idx: number) => {
     const clamped = Math.max(0, Math.min(SLIDE_DEFINITIONS.length - 1, idx));
+    setViewMode("slides");
     setSlideIdx(clamped);
   }, []);
 
   const handleInspectFunction = useCallback((fnNameOrId: string) => {
     setRequestedFunction(fnNameOrId);
-    setSlideIdx(8); // Slide 9 = 162-Function Explorer
+    setViewMode("slides");
+    setSlideIdx(8);
   }, []);
 
-  // Keyboard navigation Left/Right in Slide Deck mode (safe when typing in inputs)
   useEffect(() => {
+    if (viewMode !== "slides") return;
     const onKeyDown = (e: KeyboardEvent) => {
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
       const target = e.target as HTMLElement | null;
       if (
         target &&
         (target.tagName === "INPUT" ||
           target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
           target.isContentEditable)
       ) {
         return;
@@ -67,7 +71,7 @@ export default function PresentationShell({ payload }: PresentationShellProps) {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
+  }, [viewMode]);
 
   const topNavActive = (group: "slides" | "map" | "algorithms" | "functions") => {
     if (group === "map") return slideIdx === 1 || slideIdx === 3;
@@ -79,19 +83,19 @@ export default function PresentationShell({ payload }: PresentationShellProps) {
   return (
     <div className="min-h-screen flex flex-col blueprint-grid text-slate-100">
       {/* Strict 3-Zone Top Bar (Single Row) */}
-      <header className="sticky top-0 z-30 h-14 border-b border-slate-800/90 bg-[#0B1120]/95 px-4 sm:px-6 flex items-center justify-between gap-6">
+      <header className="sticky top-0 z-30 h-14 border-b border-slate-800/90 bg-[#0B1120]/95 px-3 sm:px-6 flex items-center justify-between gap-2 sm:gap-4">
         {/* Zone 1: Brand wordmark */}
         <button
           type="button"
           onClick={() => goToSlide(0)}
-          className="text-sm sm:text-base font-bold tracking-tight text-slate-50 whitespace-nowrap shrink-0 hover:text-sky-300 transition-colors cursor-pointer"
+          className="text-xs sm:text-base font-bold tracking-tight text-slate-50 truncate min-w-0 hover:text-sky-300 transition-colors cursor-pointer"
           style={{ fontFamily: "var(--font-display)" }}
         >
           Проект «Библиотека» · C++17
         </button>
 
         {/* Zone 2: 4 single-line top navigation items */}
-        <nav aria-label="Разделы презентации" className="hidden md:flex items-center gap-1.5">
+        <nav aria-label="Разделы презентации" className="hidden lg:flex items-center gap-1.5 shrink-0">
           {[
             { label: "Слайды", group: "slides" as const, targetSlide: 0 },
             { label: "3D/2D Карта", group: "map" as const, targetSlide: 1 },
@@ -124,7 +128,7 @@ export default function PresentationShell({ payload }: PresentationShellProps) {
         <div className="flex items-center shrink-0">
           <Link
             href="/demo"
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-sky-500 text-slate-950 text-xs font-semibold hover:bg-sky-400 transition-colors whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-1.5 sm:py-2 rounded-md bg-sky-500 text-slate-950 text-xs font-semibold hover:bg-sky-400 transition-colors whitespace-nowrap shrink-0"
           >
             <span>Веб-демо</span>
             <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />

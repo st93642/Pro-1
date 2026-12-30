@@ -137,12 +137,12 @@ function buildMergeSortTrace(items: SortItem[], descending: boolean): MergeStepF
           takeRight ? "< 0 → берём ПРАВЫЙ" : ">= 0 → берём ЛЕВЫЙ"
         }`,
         explanationRu: isTie
-          ? `РАВНЫЕ КЛЮЧИ (${leftItem.keyDisplay} == ${rightItem.keyDisplay})! Поскольку compare(right, left) == 0 (не меньше 0), mergeRuns гарантированно берёт ЛЕВЫЙ элемент [${leftRow}] раньше [${rightRow}] — устойчивость сохранена даже при ${
+          ? `РАВНЫЕ КЛЮЧИ (${leftItem.keyDisplay} == ${rightItem.keyDisplay})! Поскольку compare(right, left) == 0 (не меньше 0), mergeRuns гарантированно берёт ЛЕВЫЙ элемент [${leftRow}] раньше [${rightRow}]: устойчивость сохранена даже при ${
               descending ? "убывании" : "возрастании"
             }.`
           : takeRight
-            ? `Правый элемент [${rightRow}] (${rightItem.keyDisplay}) строго идёт раньше левого [${leftRow}] (${leftItem.keyDisplay}) — записываем индекс ${rightRow}.`
-            : `Левый элемент [${leftRow}] (${leftItem.keyDisplay}) идёт раньше правого [${rightRow}] (${rightItem.keyDisplay}) — записываем индекс ${leftRow}.`,
+            ? `Правый элемент [${rightRow}] (${rightItem.keyDisplay}) строго идёт раньше левого [${leftRow}] (${leftItem.keyDisplay}): записываем индекс ${rightRow}.`
+            : `Левый элемент [${leftRow}] (${leftItem.keyDisplay}) идёт раньше правого [${rightRow}] (${rightItem.keyDisplay}): записываем индекс ${leftRow}.`,
       });
     }
 
@@ -263,7 +263,7 @@ export default function AlgorithmLab({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-base font-bold text-slate-50 flex items-center gap-2">
                 <Search className="w-4 h-4 text-sky-400" aria-hidden="true" />
-                <span>Интерактивная модель: libraryFilterBooks() + containsFolded()</span>
+                <span>Интерактивная модель: filterBooks() + containsFolded()</span>
               </h3>
               <button
                 type="button"
@@ -393,7 +393,7 @@ export default function AlgorithmLab({
             </div>
 
             <div className="flex flex-wrap gap-2 pt-1">
-              {["libraryFilterBooks", "libraryFilterReaders", "Range::contains", "DateRange::contains"].map(
+              {["filterBooks", "filterReaders", "Range::contains", "DateRange::contains"].map(
                 (fn) => (
                   <button
                     key={fn}
@@ -652,7 +652,7 @@ export default function AlgorithmLab({
             </div>
 
             <div className="flex flex-wrap gap-2">
-              {["sortIndexes", "mergeRuns", "librarySortBooks", "compareBookByKey"].map((fn) => (
+              {["sortIndexes", "mergeRuns", "libraryRefreshView", "compareBookIndexes"].map((fn) => (
                 <button
                   key={fn}
                   type="button"
@@ -700,7 +700,7 @@ export default function AlgorithmLab({
     {
       read: 4,
       write: 3,
-      arr: ["2016 (ост.)", "2024 (ост.)", "2018 (ост.)", "— хвост —", "— хвост —"],
+      arr: ["2016 (ост.)", "2024 (ост.)", "2018 (ост.)", "- хвост -", "- хвост -"],
       noteRu: "read=4 (год 2018): копируем в books[2], write → 3. Финал: bookCount = 3. Один проход O(n)!",
     },
   ];
@@ -844,7 +844,7 @@ export default function AlgorithmLab({
                 <div className="text-emerald-300">{"lib->bookCount -= 1;"}</div>
               </div>
               <p className="text-xs text-slate-300 leading-relaxed">
-                В отличие от «обмена с последним элементом» (swap-and-pop), сдвиг хвоста сохраняет естественный порядок добавления записей в массиве — а это важно для предсказуемого поведения устойчивой сортировки при равных ключах!
+                В отличие от «обмена с последним элементом» (swap-and-pop), сдвиг хвоста сохраняет естественный порядок добавления записей в массиве: а это важно для предсказуемого поведения устойчивой сортировки при равных ключах!
               </p>
             </div>
           )}
@@ -856,7 +856,7 @@ export default function AlgorithmLab({
                 <span>Атомарный отказ: попытка удалить диапазон, содержащий выданную книгу</span>
               </h3>
               <p className="text-sm text-slate-300 leading-relaxed">
-                Сценарий: пользователь запускает <span className="font-mono">Delete by → Year 2016..2024</span>. Под фильтр попадают 3 книги — две из них выданы читателям <span className="font-mono">R01</span> и <span className="font-mono">R02</span>:
+                Сценарий: пользователь запускает <span className="font-mono">Delete by → Year 2016..2024</span>. Под фильтр попадают 3 книги: две из них выданы читателям <span className="font-mono">R01</span> и <span className="font-mono">R02</span>:
               </p>
               <div className="space-y-1.5">
                 {DEMO_BOOKS.filter((b) => b.year >= 2016).map((b) => (
@@ -901,7 +901,7 @@ export default function AlgorithmLab({
             <li className="flex items-start gap-2">
               <CheckCircle2 className="w-4 h-4 text-sky-400 shrink-0 mt-0.5" aria-hidden="true" />
               <span>
-                <strong className="text-slate-100">Проверка выдач ДО записи:</strong> массовое удаление проверяет <span className="font-mono">bookHolder()</span> заранее — база никогда не останется «наполовину удалённой».
+                <strong className="text-slate-100">Проверка выдач ДО записи:</strong> массовое удаление проверяет <span className="font-mono">bookHolder()</span> заранее: база никогда не останется «наполовину удалённой».
               </span>
             </li>
             <li className="flex items-start gap-2">

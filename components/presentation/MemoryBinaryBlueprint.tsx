@@ -209,7 +209,7 @@ export default function MemoryBinaryBlueprint() {
           </div>
           <p className="text-xs text-slate-300 leading-relaxed">
             Вместо float/double (где 0.1 + 0.2 != 0.3) используется priceCents [0..999 999].
-            Даже 1000 книг по 9 999.99 EUR дают 999 999 000 центов — меньше половины INT32_MAX.
+            Даже 1000 книг по 9 999.99 EUR дают 999 999 000 центов: меньше половины INT32_MAX.
           </p>
         </div>
 
@@ -219,7 +219,7 @@ export default function MemoryBinaryBlueprint() {
             <span>Единый источник истины о выдаче</span>
           </div>
           <p className="text-xs text-slate-300 leading-relaxed">
-            В Book нет флага isBorrowed. Выдача хранится только в Reader.loan.bookIsbn —
+            В Book нет флага isBorrowed. Выдача хранится только в Reader.loan.bookIsbn -
             исключён класс багов с рассинхронизацией двух таблиц; статус вычисляется за O(readers).
           </p>
         </div>

@@ -67,7 +67,7 @@ export function checkBookTitle(title: string): string | null {
 }
 
 export function validateBookFields(book: Book): string | null {
-  const latestYear = CURRENT_YEAR + YEAR_AHEAD_MAX;
+  const latestYear = Math.max(CURRENT_YEAR, new Date().getFullYear()) + YEAR_AHEAD_MAX;
   const isbnErr = checkIsbn(book.isbn);
   if (isbnErr) return isbnErr;
   const titleErr = checkBookTitle(book.title);

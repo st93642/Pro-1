@@ -4,7 +4,16 @@ import React, { useMemo, useState } from "react";
 import { ArrowRight, Box, Cpu, FileCode2, GitFork, Map as MapIcon } from "lucide-react";
 import { ARCHITECTURE_MODULES, LAYER_META } from "@/lib/presentation/architectureData";
 import { ParsedFunction } from "@/lib/presentation/types";
-import ArchitectureMap3D from "./ArchitectureMap3D";
+import dynamic from "next/dynamic";
+
+const ArchitectureMap3D = dynamic(() => import("./ArchitectureMap3D"), {
+  ssr: false,
+  loading: () => (
+    <div className="h-[520px] sm:h-[580px] rounded-xl border border-slate-800 bg-[#0B1120] flex items-center justify-center text-xs text-slate-400">
+      Загрузка 3D-карты архитектуры...
+    </div>
+  ),
+});
 import ArchitectureMap2D from "./ArchitectureMap2D";
 
 interface ArchitectureStageProps {

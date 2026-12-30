@@ -21,6 +21,44 @@ interface FunctionExplorerProps {
   onClearRequestedTarget: () => void;
 }
 
+function renderInlineCode(text: string): React.ReactNode {
+  const parts = text.split(/(`[^`]+`)/g);
+  return parts.map((part, idx) => {
+    if (part.startsWith("`") && part.endsWith("`") && part.length > 2) {
+      return (
+        <code
+          key={idx}
+          className="px-1 py-0.5 rounded bg-slate-800/90 border border-slate-700/80 font-mono text-[11px] text-sky-300"
+        >
+          {part.slice(1, -1)}
+        </code>
+      );
+    }
+    return <React.Fragment key={idx}>{part}</React.Fragment>;
+  });
+}
+
+function renderFormattedText(text: string): React.ReactNode {
+  const lines = text.split("\n").filter((l) => l.trim().length > 0);
+  const isBulletList = lines.length > 0 && lines.every((l) => /^[-*]\s+/.test(l.trim()));
+  if (isBulletList) {
+    return (
+      <ul className="space-y-1.5 list-disc pl-4">
+        {lines.map((line, i) => (
+          <li key={i}>{renderInlineCode(line.trim().replace(/^[-*]\s+/, ""))}</li>
+        ))}
+      </ul>
+    );
+  }
+  return (
+    <div className="space-y-1.5">
+      {lines.map((line, i) => (
+        <p key={i}>{renderInlineCode(line.trim())}</p>
+      ))}
+    </div>
+  );
+}
+
 export default function FunctionExplorer({
   functions,
   fileSummaries,
@@ -358,14 +396,14 @@ export default function FunctionExplorer({
             {activeFn.parameters && (
               <div className="rounded-lg bg-slate-900/60 border border-slate-800 p-3.5">
                 <div className="font-semibold text-slate-200 mb-1">Параметры</div>
-                <div className="text-slate-300 whitespace-pre-line">{activeFn.parameters}</div>
+                <div className="text-slate-300">{renderFormattedText(activeFn.parameters)}</div>
               </div>
             )}
 
             {activeFn.returns && (
               <div className="rounded-lg bg-slate-900/60 border border-slate-800 p-3.5">
                 <div className="font-semibold text-slate-200 mb-1">Результат</div>
-                <div className="text-slate-300 whitespace-pre-line">{activeFn.returns}</div>
+                <div className="text-slate-300">{renderFormattedText(activeFn.returns)}</div>
               </div>
             )}
 
@@ -375,14 +413,14 @@ export default function FunctionExplorer({
                   <AlertCircle className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Ошибки и отклонения</span>
                 </div>
-                <div className="text-slate-200 whitespace-pre-line">{activeFn.errors}</div>
+                <div className="text-slate-200">{renderFormattedText(activeFn.errors)}</div>
               </div>
             )}
 
             {activeFn.sideEffects && (
               <div className="rounded-lg bg-slate-900/60 border border-slate-800 p-3.5">
                 <div className="font-semibold text-amber-300 mb-1">Побочные эффекты</div>
-                <div className="text-slate-300 whitespace-pre-line">{activeFn.sideEffects}</div>
+                <div className="text-slate-300">{renderFormattedText(activeFn.sideEffects)}</div>
               </div>
             )}
 

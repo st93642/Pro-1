@@ -820,7 +820,7 @@ export default function LibraryWorkspace() {
     appliedReaderFilter.dates.to.year !== 0;
 
   return (
-    <div className="h-screen w-full flex flex-col overflow-hidden bg-slate-50 dark:bg-slate-950">
+    <div className="min-h-screen lg:h-screen w-full flex flex-col lg:overflow-hidden bg-slate-50 dark:bg-slate-950">
       <TopCommandBar
         datasetId={datasetId}
         unsaved={unsaved}
@@ -871,7 +871,7 @@ export default function LibraryWorkspace() {
         onReadersSort={handleReadersSort}
       />
 
-      <main className="flex-1 min-h-0 p-4 grid grid-cols-1 lg:grid-cols-2 gap-4 overflow-hidden">
+      <main className="flex-1 min-h-0 p-3 sm:p-4 grid grid-cols-1 lg:grid-cols-2 gap-4 lg:overflow-hidden">
         <BooksPane
           books={shownBooks}
           totalCount={library.books.length}

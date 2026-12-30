@@ -6,7 +6,10 @@ export async function GET() {
     const payload = getPresentationPayload();
     return NextResponse.json(payload);
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Failed to parse Project-1 documentation";
-    return NextResponse.json({ error: message }, { status: 500 });
+    console.error("Failed to parse Project-1 documentation:", error);
+    return NextResponse.json(
+      { error: "Failed to load presentation data." },
+      { status: 500 }
+    );
   }
 }

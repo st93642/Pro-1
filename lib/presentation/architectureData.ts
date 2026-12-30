@@ -80,8 +80,8 @@ export const ARCHITECTURE_MODULES: ArchitectureModule[] = [
     shortName: "guiMain.cpp",
     layer: "gui",
     layerLabelRu: "GUI · Главное окно",
-    linesOfCode: 721,
-    functionCount: 27,
+    linesOfCode: 408,
+    functionCount: 19,
     roleRu:
       "Точка входа main(), цикл GLFW/OpenGL/Dear ImGui, главное меню, панели Books/Readers, живой фильтр, сортировка заголовков таблиц, панель статистики и выход с подтверждением.",
     highlightsRu: [
@@ -100,8 +100,8 @@ export const ARCHITECTURE_MODULES: ArchitectureModule[] = [
     shortName: "guiRecords.cpp",
     layer: "gui",
     layerLabelRu: "GUI · Формы и диалоги",
-    linesOfCode: 557,
-    functionCount: 21,
+    linesOfCode: 927,
+    functionCount: 56,
     roleRu:
       "Модальные формы добавления/редактирования книг и читателей, подтверждение удаления, формы Delete by и отображение ошибок валидации.",
     highlightsRu: [
@@ -120,7 +120,7 @@ export const ARCHITECTURE_MODULES: ArchitectureModule[] = [
     shortName: "guiApp.h",
     layer: "bridge",
     layerLabelRu: "Мост GUI",
-    linesOfCode: 162,
+    linesOfCode: 60,
     functionCount: 0,
     roleRu:
       "Внутренний заголовок слоя GUI: структура AppState (экземпляр Library, два вида BookView/ReaderView, тексты фильтров, буферы форм, уведомления) и общие объявления между guiMain.cpp и guiRecords.cpp.",
@@ -139,12 +139,12 @@ export const ARCHITECTURE_MODULES: ArchitectureModule[] = [
     shortName: "library.h",
     layer: "core",
     layerLabelRu: "Ядро · Интерфейс",
-    linesOfCode: 121,
+    linesOfCode: 90,
     functionCount: 2,
     roleRu:
       "Публичный API библиотеки: структура Library (~276 КБ), индексные представления BookView и ReaderView, операции CRUD, фильтрации, сортировки, статистики и сохранения.",
     highlightsRu: [
-      "Book books[1000] и Reader readers[1000] — фиксированные плотные массивы",
+      "Book books[1000] и Reader readers[1000]: фиксированные плотные массивы",
       "BookView / ReaderView хранят только индексы size_t (8 байт вместо 148 байт)",
       "Единая точка входа для GUI и любых консольных/автотестов",
     ],
@@ -158,12 +158,12 @@ export const ARCHITECTURE_MODULES: ArchitectureModule[] = [
     shortName: "library.cpp",
     layer: "core",
     layerLabelRu: "Ядро · Логика",
-    linesOfCode: 590,
-    functionCount: 38,
+    linesOfCode: 523,
+    functionCount: 41,
     roleRu:
       "Все бизнес-правила и алгоритмы: проверка уникальности ключей, защита выданных книг, линейный поиск, устойчивая сортировка слиянием (mergeRuns / sortIndexes), массовое уплотнение двумя указателями и статистика в центах.",
     highlightsRu: [
-      "Устойчивая сортировка слиянием поверх индексов (0.07–0.25 мс на 990 книгах)",
+      "Устойчивая сортировка слиянием поверх индексов (0.07-0.25 мс на 990 книгах)",
       "3 вида удаления: сдвиг хвоста (1 запись) и проход read/write (Shown / Delete by)",
       "Атомарный отказ при удалении книги, выданной читателю (BORROWED_MATCH)",
       "Проверка пересечения ключей, дат возврата и целостности при загрузке",
@@ -178,10 +178,10 @@ export const ARCHITECTURE_MODULES: ArchitectureModule[] = [
     shortName: "fileStorage.h",
     layer: "storage",
     layerLabelRu: "Хранилище · API",
-    linesOfCode: 22,
+    linesOfCode: 17,
     functionCount: 0,
     roleRu:
-      "Узкий внутренний интерфейс дискового слоя: loadRecords, saveRecords, writeJournal, recoverJournal, removeJournal.",
+      "Узкий интерфейс дискового слоя: libraryLoad, librarySave, libraryDropSave и перечисление RecoveryNote.",
     highlightsRu: [
       "Изолирует детали формата .bin и журнала от остального кода",
       "Используется только модулем library.cpp",
@@ -196,8 +196,8 @@ export const ARCHITECTURE_MODULES: ArchitectureModule[] = [
     shortName: "fileStorage.cpp",
     layer: "storage",
     layerLabelRu: "Хранилище · WAL & CRC-32",
-    linesOfCode: 325,
-    functionCount: 22,
+    linesOfCode: 455,
+    functionCount: 19,
     roleRu:
       "Двоичное чтение/запись books.bin и readers.bin, контрольная сумма CRC-32 (полином IEEE 802.3), журнал library.journal (LIBJRNL1), атомарная замена через .tmp и автоматическое восстановление после сбоя.",
     highlightsRu: [
@@ -216,13 +216,13 @@ export const ARCHITECTURE_MODULES: ArchitectureModule[] = [
     shortName: "textUtils.h",
     layer: "utils",
     layerLabelRu: "Утилиты · API",
-    linesOfCode: 49,
+    linesOfCode: 25,
     functionCount: 0,
     roleRu:
       "Объявления функций очистки строк, безопасного копирования, разбора и форматирования дат/цен/годов, валидации ISBN и кодов читателей.",
     highlightsRu: [
       "Единый словарь форматов и сообщений об ошибках для ядра и GUI",
-      "Никаких динамических выделений памяти — только фиксированные буферы",
+      "Никаких динамических выделений памяти: только фиксированные буферы",
     ],
     dependencies: ["dataTypes.h"],
     pos3D: [-2.7, -0.35, -0.7],
@@ -234,12 +234,12 @@ export const ARCHITECTURE_MODULES: ArchitectureModule[] = [
     shortName: "textUtils.cpp",
     layer: "utils",
     layerLabelRu: "Утилиты · Разбор текста",
-    linesOfCode: 245,
-    functionCount: 44,
+    linesOfCode: 178,
+    functionCount: 17,
     roleRu:
       "44 компактные функции: containsFolded (ASCII-свёртка без std::tolower UB), parsePriceCents (целочисленный разбор без float), parseDate (високосные годы и дни месяца), validateIsbn, validateReaderCode.",
     highlightsRu: [
-      "Ни одной операции с float/double при разборе цен — только целые центы",
+      "Ни одной операции с float/double при разборе цен: только целые центы",
       "Отбрасывает ведущие/хвостовые пробелы и проверяет переполнение буфера",
       "Проверяет календарную корректность даты (29 февраля, 31 апреля)",
     ],
@@ -253,7 +253,7 @@ export const ARCHITECTURE_MODULES: ArchitectureModule[] = [
     shortName: "dataTypes.h",
     layer: "types",
     layerLabelRu: "Фундамент · Типы и константы",
-    linesOfCode: 120,
+    linesOfCode: 179,
     functionCount: 8,
     roleRu:
       "Единый источник истины: константы лимитов (MAX_BOOKS=1000, CURRENT_YEAR=2026), структуры Book (148 Б), Date (12 Б), Loan (40 Б), Reader (128 Б), диапазоны Range/DateRange и compile-time проверки static_assert.",
@@ -280,7 +280,7 @@ export const MEMORY_LAYOUTS: MemoryStructLayout[] = [
       "static_assert(MAX_BOOKS * PRICE_CENTS_MAX <= INT32_MAX);",
     ],
     rationaleRu:
-      "Цена хранится в целых центах int32_t (до 9 999.99 EUR), чтобы избежать ошибок двоичной арифметики с плавающей точкой. Признака «выдана ли книга» в Book нет намеренно — единственный источник истины о выдаче находится в Reader.loan, поэтому невозможно получить рассинхронизацию двух флагов.",
+      "Цена хранится в целых центах int32_t (до 9 999.99 EUR), чтобы избежать ошибок двоичной арифметики с плавающей точкой. Признака «выдана ли книга» в Book нет намеренно: единственный источник истины о выдаче находится в Reader.loan, поэтому невозможно получить рассинхронизацию двух флагов.",
     fields: [
       {
         name: "isbn[14]",
@@ -320,7 +320,7 @@ export const MEMORY_LAYOUTS: MemoryStructLayout[] = [
         offset: 140,
         size: 4,
         role: "numeric",
-        noteRu: "Цена в центах [0 .. 999 999]. Сумма 1000 книг ≤ 999 999 000 < INT32_MAX (2 147 483 647) — переполнение невозможно.",
+        noteRu: "Цена в центах [0 .. 999 999]. Сумма 1000 книг ≤ 999 999 000 < INT32_MAX (2 147 483 647): переполнение невозможно.",
       },
       {
         name: "genre",
@@ -414,7 +414,7 @@ export const MEMORY_LAYOUTS: MemoryStructLayout[] = [
       "data_demo: 756 Б и 400 Б · data_large: 146 536 Б и 15 376 Б",
     ],
     rationaleRu:
-      "При чтении loadRecords проверяет: зарезервированные байты равны нулю, recordSize совпадает с ожидаемым (148 или 128), count не превышает MAX_BOOKS/MAX_READERS (1000), а фактический размер файла на диске до байта равен 16 + recordSize × count. Повреждённый или усечённый файл немедленно отклоняется.",
+      "При чтении readTable проверяет: recordSize совпадает с ожидаемым (148 или 128), count находится в пределах MAX_BOOKS/MAX_READERS (1000), а фактический размер файла на диске до байта равен 16 + recordSize × count. Поле reserved записывается нулями и оставлено для совместимости. Повреждённый или усечённый файл немедленно отклоняется.",
     fields: [
       {
         name: "reserved[8]",
@@ -528,9 +528,9 @@ export const CALL_FLOW_SCENARIOS: CallFlowScenario[] = [
       {
         stepNumber: 2,
         functionName: "libraryLoad",
-        file: "src/core/library.cpp",
-        lineHint: "library.cpp",
-        layer: "core",
+        file: "src/core/fileStorage.cpp",
+        lineHint: "fileStorage.cpp",
+        layer: "storage",
         titleRu: "Координация загрузки и восстановления",
         detailRu: "Запускает восстановление журнала, читает оба бинарных файла во временный объект и проверяет межтабличную целостность.",
         dataStateRu: "Если загрузка успешна, временный буфер целиком переносится в Library.",
@@ -547,29 +547,29 @@ export const CALL_FLOW_SCENARIOS: CallFlowScenario[] = [
       },
       {
         stepNumber: 4,
-        functionName: "loadRecords",
+        functionName: "readTable",
         file: "src/core/fileStorage.cpp",
         lineHint: "fileStorage.cpp",
         layer: "storage",
         titleRu: "Чтение books.bin и readers.bin",
-        detailRu: "Читает 16-байтный заголовок, сверяет reserved[8], recordSize (148/128), count ≤ 1000 и точную длину файла, загружает записи.",
+        detailRu: "Читает 16-байтный заголовок, сверяет recordSize (148/128), count ≤ 1000 и точную длину файла, загружает записи.",
         dataStateRu: "Сырые структуры Book[] и Reader[] загружены в память.",
       },
       {
         stepNumber: 5,
-        functionName: "validateLoadedData",
-        file: "src/core/library.cpp",
-        lineHint: "library.cpp",
-        layer: "core",
+        functionName: "checkLoaded",
+        file: "src/core/fileStorage.cpp",
+        lineHint: "fileStorage.cpp",
+        layer: "storage",
         titleRu: "Проверка всех инвариантов данных",
         detailRu: "Проверяет уникальность ISBN и кодов читателей, корректность дат и наличие каждой выданной книги в каталоге без двойных выдач.",
         dataStateRu: "Гарантия: в рабочую память не попадёт ни одна повреждённая или противоречивая запись.",
       },
       {
         stepNumber: 6,
-        functionName: "refreshViews",
-        file: "src/gui/guiMain.cpp",
-        lineHint: "guiMain.cpp",
+        functionName: "guiRecordsSync",
+        file: "src/gui/guiRecords.cpp",
+        lineHint: "guiRecords.cpp",
         layer: "gui",
         titleRu: "Построение BookView и ReaderView",
         detailRu: "Заполняет индексные списки показа, применяет текущую сортировку и пересчитывает статистику библиотеки.",
@@ -586,9 +586,9 @@ export const CALL_FLOW_SCENARIOS: CallFlowScenario[] = [
     steps: [
       {
         stepNumber: 1,
-        functionName: "drawBookFilterBar",
-        file: "src/gui/guiMain.cpp",
-        lineHint: "guiMain.cpp",
+        functionName: "drawSearchRow",
+        file: "src/gui/guiRecords.cpp",
+        lineHint: "guiRecords.cpp",
         layer: "gui",
         titleRu: "Ввод критериев в панели фильтра",
         detailRu: "Отрисовывает поля Title, Year from/to, Price from/to и кнопку Reset; при любом изменении выставляет флаг перестроения.",
@@ -596,9 +596,9 @@ export const CALL_FLOW_SCENARIOS: CallFlowScenario[] = [
       },
       {
         stepNumber: 2,
-        functionName: "buildBookFilter",
-        file: "src/gui/guiMain.cpp",
-        lineHint: "guiMain.cpp",
+        functionName: "bookFilter",
+        file: "src/gui/guiRecords.cpp",
+        lineHint: "guiRecords.cpp",
         layer: "gui",
         titleRu: "Разбор строк фильтра в BookFilter",
         detailRu: "Преобразует годы через parseYear и цены через parsePriceCents; пустые границы превращаются в страж-значения INT32_MIN / INT32_MAX.",
@@ -606,7 +606,7 @@ export const CALL_FLOW_SCENARIOS: CallFlowScenario[] = [
       },
       {
         stepNumber: 3,
-        functionName: "libraryFilterBooks",
+        functionName: "filterBooks",
         file: "src/core/library.cpp",
         lineHint: "library.cpp",
         layer: "core",
@@ -621,12 +621,12 @@ export const CALL_FLOW_SCENARIOS: CallFlowScenario[] = [
         lineHint: "library.cpp",
         layer: "core",
         titleRu: "Проверка подстроки и диапазонов",
-        detailRu: "Вызывает containsFolded для title, years.contains(year) и prices.contains(priceCents) — всё с нулевыми аллокациями.",
+        detailRu: "Вызывает containsFolded для title, years.contains(year) и prices.contains(priceCents): всё с нулевыми аллокациями.",
         dataStateRu: "Возвращает true/false для каждой записи за O(len(title)).",
       },
       {
         stepNumber: 5,
-        functionName: "librarySortBooks",
+        functionName: "libraryRefreshView",
         file: "src/core/library.cpp",
         lineHint: "library.cpp",
         layer: "core",
@@ -645,9 +645,9 @@ export const CALL_FLOW_SCENARIOS: CallFlowScenario[] = [
     steps: [
       {
         stepNumber: 1,
-        functionName: "drawBooksTable",
-        file: "src/gui/guiMain.cpp",
-        lineHint: "guiMain.cpp",
+        functionName: "drawTable",
+        file: "src/gui/guiRecords.cpp",
+        lineHint: "guiRecords.cpp",
         layer: "gui",
         titleRu: "Чтение ImGuiTableSortSpecs",
         detailRu: "Получает от Dear ImGui идентификатор столбца (совпадает с BookSortKey: 1/2/3) и направление (Asc/Desc).",
@@ -655,12 +655,12 @@ export const CALL_FLOW_SCENARIOS: CallFlowScenario[] = [
       },
       {
         stepNumber: 2,
-        functionName: "librarySortBooks",
+        functionName: "libraryRefreshView",
         file: "src/core/library.cpp",
         lineHint: "library.cpp",
         layer: "core",
         titleRu: "Выбор компаратора и запуск сортировки",
-        detailRu: "Передаёт массив индексов BookView.indexes[], длину и лямбда-компаратор compareBookByKey в шаблонную sortIndexes.",
+        detailRu: "Передаёт массив индексов BookView.indexes[], длину и лямбда-компаратор compareBookIndexes в шаблонную sortIndexes.",
         dataStateRu: "Подготовлен стековый буфер scratch[MAX_BOOKS] размером 8 КБ (без кучи).",
       },
       {
@@ -680,18 +680,18 @@ export const CALL_FLOW_SCENARIOS: CallFlowScenario[] = [
         lineHint: "library.cpp",
         layer: "core",
         titleRu: "Устойчивое слияние половин",
-        detailRu: "Берёт правый элемент только при строгом неравенстве compare(scratch[right], scratch[left]) < 0 — при равенстве всегда побеждает левый!",
+        detailRu: "Берёт правый элемент только при строгом неравенстве compare(scratch[right], scratch[left]) < 0: при равенстве всегда побеждает левый!",
         dataStateRu: "Исходный порядок равных записей сохранён (даже в режиме по убыванию).",
       },
       {
         stepNumber: 5,
-        functionName: "compareBookByKey",
+        functionName: "compareBookIndexes",
         file: "src/core/library.cpp",
         lineHint: "library.cpp",
         layer: "core",
         titleRu: "Сравнение поля с инверсией знака",
         detailRu: "Сравнивает year, priceCents или ASCII-свёрнутый title; при descending меняет знак результата.",
-        dataStateRu: "На 990 книгах сортировка завершается за 0.07–0.25 мс.",
+        dataStateRu: "На 990 книгах сортировка завершается за 0.07-0.25 мс.",
       },
     ],
   },
@@ -719,12 +719,12 @@ export const CALL_FLOW_SCENARIOS: CallFlowScenario[] = [
         lineHint: "library.cpp",
         layer: "core",
         titleRu: "Проверка лимита, полей и дубликата",
-        detailRu: "Проверяет bookCount < MAX_BOOKS (1000), вызывает validateBook, ищет существующий ISBN через findBookByIsbn.",
+        detailRu: "Проверяет bookCount < MAX_BOOKS (1000), вызывает validateBookFields, ищет существующий ISBN через libraryBookByIsbn.",
         dataStateRu: "При любой ошибке возвращает false и записывает причину в error[256]; массив не меняется.",
       },
       {
         stepNumber: 3,
-        functionName: "validateBook",
+        functionName: "validateBookFields",
         file: "src/core/library.cpp",
         lineHint: "library.cpp",
         layer: "core",
@@ -734,7 +734,7 @@ export const CALL_FLOW_SCENARIOS: CallFlowScenario[] = [
       },
       {
         stepNumber: 4,
-        functionName: "findBookByIsbn",
+        functionName: "libraryBookByIsbn",
         file: "src/core/library.cpp",
         lineHint: "library.cpp",
         layer: "core",
@@ -744,9 +744,9 @@ export const CALL_FLOW_SCENARIOS: CallFlowScenario[] = [
       },
       {
         stepNumber: 5,
-        functionName: "refreshViews",
-        file: "src/gui/guiMain.cpp",
-        lineHint: "guiMain.cpp",
+        functionName: "guiRecordsSync",
+        file: "src/gui/guiRecords.cpp",
+        lineHint: "guiRecords.cpp",
         layer: "gui",
         titleRu: "Запись в хвост, флаг unsaved и обновление UI",
         detailRu: "Запись добавлена в books[bookCount++], выставлен unsaved = true, обновлены BookView и нижняя панель статистики.",
@@ -773,7 +773,7 @@ export const CALL_FLOW_SCENARIOS: CallFlowScenario[] = [
       },
       {
         stepNumber: 2,
-        functionName: "libraryDeleteBooksByFilter",
+        functionName: "libraryDeleteBooksBy",
         file: "src/core/library.cpp",
         lineHint: "library.cpp",
         layer: "core",
@@ -788,7 +788,7 @@ export const CALL_FLOW_SCENARIOS: CallFlowScenario[] = [
         lineHint: "library.cpp",
         layer: "core",
         titleRu: "Предварительная проверка выдач + проход read/write",
-        detailRu: "Сначала проверяет, не держит ли какой-нибудь читатель (bookHolder) ни одну из подходящих книг. Если да — отказ с BORROWED_MATCH (удалено 0). Иначе уплотняет массив двумя индексами read и write за один проход.",
+        detailRu: "Сначала проверяет, не держит ли какой-нибудь читатель (bookHolder) ни одну из подходящих книг. Если да: отказ с BORROWED_MATCH (удалено 0). Иначе уплотняет массив двумя индексами read и write за один проход.",
         dataStateRu: "Атомарность: удаляются либо все подходящие свободные книги, либо ни одной.",
       },
       {
@@ -803,9 +803,9 @@ export const CALL_FLOW_SCENARIOS: CallFlowScenario[] = [
       },
       {
         stepNumber: 5,
-        functionName: "refreshViews",
-        file: "src/gui/guiMain.cpp",
-        lineHint: "guiMain.cpp",
+        functionName: "guiRecordsSync",
+        file: "src/gui/guiRecords.cpp",
+        lineHint: "guiRecords.cpp",
         layer: "gui",
         titleRu: "Обновление таблиц и вывод числа удалённых",
         detailRu: "Помечает базу изменённой (если удалено > 0), перестраивает виды, сбрасывает невалидное выделение и обновляет статистику.",
@@ -823,9 +823,9 @@ export const CALL_FLOW_SCENARIOS: CallFlowScenario[] = [
       {
         stepNumber: 1,
         functionName: "librarySave",
-        file: "src/core/library.cpp",
-        lineHint: "library.cpp",
-        layer: "core",
+        file: "src/core/fileStorage.cpp",
+        lineHint: "fileStorage.cpp",
+        layer: "storage",
         titleRu: "Запуск протокола сохранения",
         detailRu: "Координирует 4 шага: запись журнала, сохранение books.bin, сохранение readers.bin, удаление журнала; отслеживает счётчик заменённых файлов.",
         dataStateRu: "При ошибке на шаге 1 (журнал) старые файлы на диске вообще не тронуты.",
@@ -852,7 +852,7 @@ export const CALL_FLOW_SCENARIOS: CallFlowScenario[] = [
       },
       {
         stepNumber: 4,
-        functionName: "saveRecords",
+        functionName: "writeTable",
         file: "src/core/fileStorage.cpp",
         lineHint: "fileStorage.cpp",
         layer: "storage",
@@ -862,10 +862,10 @@ export const CALL_FLOW_SCENARIOS: CallFlowScenario[] = [
       },
       {
         stepNumber: 5,
-        functionName: "removeJournal",
-        file: "src/core/fileStorage.cpp",
-        lineHint: "fileStorage.cpp",
-        layer: "storage",
+        functionName: "saveFiles",
+        file: "src/gui/guiMain.cpp",
+        lineHint: "guiMain.cpp",
+        layer: "gui",
         titleRu: "Завершение транзакции и снятие флага unsaved",
         detailRu: "После успешной замены обоих .bin удаляет library.journal; librarySave сбрасывает флаг unsaved.",
         dataStateRu: "Диск и память полностью синхронизированы, транзакция закрыта.",
@@ -909,7 +909,7 @@ export const SLIDE_DEFINITIONS: SlideDefinition[] = [
       "Чёткая однонаправленная зависимость: GUI зависит от ядра через library.h, а ядро (src/core) ничего не знает об ImGui, GLFW и окнах.",
     speakerNotesRu: [
       "Поверните 3D-модель и потяните ползунок «Разнесение слоёв», чтобы визуально отделить GUI (верхний ярус) от ядра и утилит.",
-      "Кликните на любой модуль (например, library.cpp или fileStorage.cpp) — высота блока пропорциональна числу строк кода, а в инспекторе сразу открываются его функции.",
+      "Кликните на любой модуль (например, library.cpp или fileStorage.cpp): высота блока пропорциональна числу строк кода, а в инспекторе сразу открываются его функции.",
       "Переключите в 2D-чертёж для плоского разбора стрелок зависимостей на проекторе.",
     ],
   },
@@ -936,8 +936,8 @@ export const SLIDE_DEFINITIONS: SlideDefinition[] = [
     keyTakeawayRu:
       "Каждое действие пользователя проходит чистую цепочку GUI-форма → валидация textUtils → бизнес-логика library.cpp → дисковый слой fileStorage.cpp.",
     speakerNotesRu: [
-      "Пройдитесь по 2–3 ключевым потокам (например, «Сохранение с WAL» и «Массовое удаление Delete by») из раздела 7.9 DEFENCE_RU.md.",
-      "Нажмите на имя любой C++-функции на шаге потока — откроется её точное описание из MANPAGE_RU.md с параметрами и списком вызовов.",
+      "Пройдитесь по 2-3 ключевым потокам (например, «Сохранение с WAL» и «Массовое удаление Delete by») из раздела 7.9 DEFENCE_RU.md.",
+      "Нажмите на имя любой C++-функции на шаге потока: откроется её точное описание из MANPAGE_RU.md с параметрами и списком вызовов.",
     ],
   },
   {
@@ -961,11 +961,11 @@ export const SLIDE_DEFINITIONS: SlideDefinition[] = [
     shortTitleRu: "Сортировка",
     navGroup: "algorithms",
     keyTakeawayRu:
-      "Сортировка слиянием поверх 8-байтных индексов (sortIndexes + mergeRuns) гарантирует O(n log n) в худшем случае, полную устойчивость и 0.07–0.25 мс на 990 книгах.",
+      "Сортировка слиянием поверх 8-байтных индексов (sortIndexes + mergeRuns) гарантирует O(n log n) в худшем случае, полную устойчивость и 0.07-0.25 мс на 990 книгах.",
     speakerNotesRu: [
       "Запустите пошаговый симулятор на примере годов [2006(0), 2006(1), 2016(2), 2024(3)] и переключите на Desc: покажите, что 2006(0) остаётся перед 2006(1)!",
       "Укажите на ключевую строку устойчивости: правый элемент берётся ТОЛЬКО при compare(scratch[right], scratch[left]) < 0.",
-      "Объясните экономию копирования: переставляются 8-байтные индексы size_t вместо 148-байтных Book — в 18.5 раз меньше памяти при перестановках.",
+      "Объясните экономию копирования: переставляются 8-байтные индексы size_t вместо 148-байтных Book: в 18.5 раз меньше памяти при перестановках.",
     ],
   },
   {
@@ -978,7 +978,7 @@ export const SLIDE_DEFINITIONS: SlideDefinition[] = [
       "Плотный массив поддерживается без «дыр»: сдвиг хвоста для 1 записи, однопроходное уплотнение read/write для Shown и Delete by, и атомарный отказ при наличии выдачи.",
     speakerNotesRu: [
       "Сравните три режима: 1) Delete selected (сдвиг хвоста влево), 2) Delete shown (N) и 3) Delete by (один линейный проход двумя указателями read/write без квадратичного O(n²)).",
-      "Переключите вкладку симулятора на «Защита выданных книг»: если среди удаляемых книг хоть одна числится в Reader.loan.bookIsbn, вся операция отклоняется с BORROWED_MATCH — удалено ровно 0 записей.",
+      "Переключите вкладку симулятора на «Защита выданных книг»: если среди удаляемых книг хоть одна числится в Reader.loan.bookIsbn, вся операция отклоняется с BORROWED_MATCH: удалено ровно 0 записей.",
       "Отметьте защиту от пустого критерия в Delete by, чтобы случайно не стереть всю базу.",
     ],
   },
@@ -991,7 +991,7 @@ export const SLIDE_DEFINITIONS: SlideDefinition[] = [
     keyTakeawayRu:
       "Протокол из 6 этапов гарантирует, что books.bin и readers.bin никогда не разойдутся даже при обрыве питания между сохранением двух файлов.",
     speakerNotesRu: [
-      "Выберите точку аварии «После замены books.bin, ДО readers.bin» (шаг 4) — это самый опасный момент для двухфайлового хранилища.",
+      "Выберите точку аварии «После замены books.bin, ДО readers.bin» (шаг 4): это самый опасный момент для двухфайлового хранилища.",
       "Покажите, как при следующем запуске recoverJournal считывает library.journal, сверяет CRC-32 (байты 0..23 + книги + читатели) и завершает обновление обоих файлов.",
       "Объясните нюанс libraryDropSave: при отказе (Discard) журнал удаляется только если 0 файлов успели замениться.",
     ],

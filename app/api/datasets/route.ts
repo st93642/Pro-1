@@ -55,10 +55,9 @@ export async function GET(request: NextRequest) {
       library: decoded.library,
     });
   } catch (err) {
-    const message =
-      err instanceof Error ? err.message : "Could not read binary dataset files.";
+    console.error(`Failed to load dataset ${config.folder}:`, err);
     return NextResponse.json(
-      { error: `Failed to load ${config.folder}: ${message}` },
+      { error: `Failed to load dataset ${rawName}.` },
       { status: 500 }
     );
   }
