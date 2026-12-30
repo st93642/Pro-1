@@ -1,6 +1,7 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
+import ArchitectureMapBar from "./ArchitectureMapBar";
 import { ARCHITECTURE_MODULES, LAYER_META } from "@/lib/presentation/architectureData";
 
 export interface CallFlowTraceOverlay {
@@ -16,6 +17,8 @@ interface ArchitectureMap2DProps {
   onSelectModule: (id: string) => void;
   trace?: CallFlowTraceOverlay;
   heightClass?: string;
+  dockOpen?: boolean;
+  onDockOpenChange?: (open: boolean) => void;
 }
 
 const NODE_W = 172;
@@ -75,8 +78,12 @@ export default function ArchitectureMap2D({
   selectedModuleId,
   onSelectModule,
   trace,
-  heightClass = "h-[540px]",
+  dockOpen: controlledDockOpen,
+  onDockOpenChange,
+  heightClass = "h-[clamp(340px,56svh,500px)] sm:h-[clamp(480px,70vh,820px)]",
 }: ArchitectureMap2DProps) {
+  const [localDockOpen, setLocalDockOpen] = useState(!trace);
+  const dockOpen = controlledDockOpen ?? localDockOpen;
   const modById = new Map(ARCHITECTURE_MODULES.map((m) => [m.id, m]));
   const activeId = trace ? trace.activeModuleId : selectedModuleId;
   const visitedSet = new Set(trace?.visitedModuleIds ?? []);
@@ -156,275 +163,292 @@ export default function ArchitectureMap2D({
   }
 
   return (
-    <div
-      className={`${heightClass} w-full rounded-xl border border-slate-700/70 bg-[#0B1120] blueprint-subgrid overflow-hidden flex flex-col`}
-    >
-      <div className="px-4 py-2.5 border-b border-slate-800/80 bg-[#0F172A] flex flex-wrap items-center justify-between gap-2 text-xs">
-        {trace ? (
-          <>
-            <span className="text-slate-200 font-medium truncate">
-              {trace.stepLabelRu ?? "Трасса вызовов в реальном времени"}
-            </span>
-            <div className="flex items-center gap-3 text-slate-400">
-              <span className="inline-flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-sm bg-sky-400 inline-block" /> Активный модуль
+    <div data-map="2d" className="w-full space-y-3">
+      <div
+        className={`${heightClass} w-full rounded-xl border border-slate-700/70 bg-[#0B1120] blueprint-subgrid overflow-hidden flex flex-col`}
+      >
+        <div className="px-4 py-2.5 border-b border-slate-800/80 bg-[#0F172A] flex flex-wrap items-center justify-between gap-2 text-xs">
+          {trace ? (
+            <>
+              <span className="text-slate-200 font-medium truncate">
+                {trace.stepLabelRu ?? "Трасса вызовов в реальном времени"}
               </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-sm bg-emerald-400 inline-block" /> Пройдено
+              <div className="flex items-center gap-3 text-slate-400">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="w-2.5 h-2.5 rounded-sm bg-sky-400 inline-block" /> Активный модуль
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="w-2.5 h-2.5 rounded-sm bg-emerald-400 inline-block" /> Пройдено
+                </span>
+              </div>
+            </>
+          ) : (
+            <>
+              <span className="text-slate-300">
+                2D-чертёж зависимостей ·{" "}
+                <span className="text-emerald-300 font-medium">src/core не зависит от src/gui</span>
               </span>
-            </div>
-          </>
-        ) : (
-          <>
-            <span className="text-slate-300">
-              2D-чертёж зависимостей ·{" "}
-              <span className="text-emerald-300 font-medium">src/core не зависит от src/gui</span>
-            </span>
-            <div className="flex items-center gap-4 text-slate-400">
-              <span className="inline-flex items-center gap-1.5">
-                <span className="w-3 h-0.5 bg-sky-400 inline-block" /> Зависит от (вниз)
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="w-3 h-0.5 bg-emerald-400 inline-block" /> Вызывается из (сверху)
-              </span>
-            </div>
-          </>
-        )}
-      </div>
+              <div className="flex items-center gap-4 text-slate-400">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="w-3 h-0.5 bg-sky-400 inline-block" /> Зависит от (вниз)
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="w-3 h-0.5 bg-emerald-400 inline-block" /> Вызывается из (сверху)
+                </span>
+              </div>
+            </>
+          )}
+        </div>
 
-      <div className="flex-1 min-h-0 p-2 flex items-center justify-center">
-        <svg
-          viewBox="0 0 960 582"
-          className="w-full h-full"
-          role="img"
-          aria-label="2D архитектурная схема модулей Project-1"
-        >
-          <defs>
-            <marker
-              id="arrow-out"
-              viewBox="0 0 10 10"
-              refX="8"
-              refY="5"
-              markerWidth="6"
-              markerHeight="6"
-              orient="auto-start-reverse"
-            >
-              <path d="M 0 1 L 10 5 L 0 9 z" fill="#38BDF8" />
-            </marker>
-            <marker
-              id="arrow-in"
-              viewBox="0 0 10 10"
-              refX="8"
-              refY="5"
-              markerWidth="6"
-              markerHeight="6"
-              orient="auto-start-reverse"
-            >
-              <path d="M 0 1 L 10 5 L 0 9 z" fill="#10B981" />
-            </marker>
-            <marker
-              id="arrow-idle"
-              viewBox="0 0 10 10"
-              refX="8"
-              refY="5"
-              markerWidth="5"
-              markerHeight="5"
-              orient="auto-start-reverse"
-            >
-              <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155" />
-            </marker>
-          </defs>
+        <div className="flex-1 min-h-0 p-2 flex items-center justify-center">
+          <svg
+            viewBox="0 0 960 582"
+            className="architecture-map-2d w-full h-full"
+            role="img"
+            aria-label="2D архитектурная схема модулей Project-1"
+          >
+            <defs>
+              <marker
+                id="arrow-out"
+                viewBox="0 0 10 10"
+                refX="8"
+                refY="5"
+                markerWidth="6"
+                markerHeight="6"
+                orient="auto-start-reverse"
+              >
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#38BDF8" />
+              </marker>
+              <marker
+                id="arrow-in"
+                viewBox="0 0 10 10"
+                refX="8"
+                refY="5"
+                markerWidth="6"
+                markerHeight="6"
+                orient="auto-start-reverse"
+              >
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#10B981" />
+              </marker>
+              <marker
+                id="arrow-idle"
+                viewBox="0 0 10 10"
+                refX="8"
+                refY="5"
+                markerWidth="5"
+                markerHeight="5"
+                orient="auto-start-reverse"
+              >
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155" />
+              </marker>
+            </defs>
 
-          {/* Architectural tier frames */}
-          {TIER_BANDS.map((band) => (
-            <rect
-              key={`bg-${band.label}`}
-              x={20}
-              y={band.y}
-              width={920}
-              height={band.h}
-              rx={10}
-              fill="#0F172A"
-              fillOpacity={0.58}
-              stroke={band.stroke}
-              strokeOpacity={0.26}
-              strokeDasharray="5 5"
-            />
-          ))}
-
-          {/* Static dependency edges */}
-          {staticEdges
-            .sort((a, b) => (a.state === "idle" ? -1 : 1) - (b.state === "idle" ? -1 : 1))
-            .map((e) => {
-              const stroke =
-                e.state === "out"
-                  ? "#38BDF8"
-                  : e.state === "in"
-                    ? "#10B981"
-                    : "#334155";
-              const width = e.state === "idle" ? 1.2 : 2.4;
-              const opacity = trace ? 0.16 : e.state === "idle" ? 0.34 : 0.95;
-              const marker =
-                e.state === "out"
-                  ? "url(#arrow-out)"
-                  : e.state === "in"
-                    ? "url(#arrow-in)"
-                    : "url(#arrow-idle)";
-              return (
-                <path
-                  key={e.key}
-                  d={e.d}
-                  fill="none"
-                  stroke={stroke}
-                  strokeWidth={width}
-                  strokeOpacity={opacity}
-                  markerEnd={marker}
-                />
-              );
-            })}
-
-          {/* Dynamic call-flow trace edges */}
-          {traceEdgePaths.map((te) => (
-            <path
-              key={te.key}
-              d={te.d}
-              fill="none"
-              stroke={te.active ? "#38BDF8" : "#10B981"}
-              strokeWidth={te.active ? 3.2 : 2.2}
-              strokeOpacity={te.active ? 1 : 0.8}
-              strokeDasharray={te.active ? "7 4" : undefined}
-              markerEnd={te.active ? "url(#arrow-out)" : "url(#arrow-in)"}
-            />
-          ))}
-
-          {/* Tier header labels rendered ABOVE edges with clean dark backing so arrows never obscure text */}
-          {TIER_BANDS.map((band) => (
-            <g key={`lbl-${band.label}`}>
+            {/* Architectural tier frames */}
+            {TIER_BANDS.map((band) => (
               <rect
-                x={30}
-                y={band.y + 8}
-                width={Math.min(540, band.label.length * 7.8 + 24)}
-                height={20}
-                rx={4}
-                fill="#0B1120"
-                fillOpacity={0.92}
+                key={`bg-${band.label}`}
+                data-print="band"
+                x={20}
+                y={band.y}
+                width={920}
+                height={band.h}
+                rx={10}
+                fill="#0F172A"
+                fillOpacity={0.58}
+                stroke={band.stroke}
+                strokeOpacity={0.26}
+                strokeDasharray="5 5"
               />
-              <text
-                x={38}
-                y={band.y + 22}
-                fill="#E2E8F0"
-                fontSize={11}
-                fontWeight={600}
-                letterSpacing="0.04em"
-              >
-                {band.label}
-              </text>
-            </g>
-          ))}
+            ))}
 
-          {/* Module boxes */}
-          {ARCHITECTURE_MODULES.map((mod) => {
-            const meta = LAYER_META[mod.layer];
-            const isSelected = mod.id === activeId;
-            const isVisited = trace ? visitedSet.has(mod.id) && !isSelected : false;
-            const isOut = !trace && outgoingDeps.has(mod.id);
-            const isIn = !trace && incomingDeps.has(mod.id);
-            const isDimmed = Boolean(trace && !isSelected && !isVisited);
-            const [cx, cy] = NODE_COORDS_2D[mod.id] ?? mod.pos2D;
-            const x = cx - NODE_W / 2;
-            const y = cy - NODE_H / 2;
+            {/* Static dependency edges */}
+            {staticEdges
+              .sort((a, b) => (a.state === "idle" ? -1 : 1) - (b.state === "idle" ? -1 : 1))
+              .map((e) => {
+                const stroke =
+                  e.state === "out"
+                    ? "#38BDF8"
+                    : e.state === "in"
+                      ? "#10B981"
+                      : "#334155";
+                const width = e.state === "idle" ? 1.2 : 2.4;
+                const opacity = trace ? 0.16 : e.state === "idle" ? 0.34 : 0.95;
+                const marker =
+                  e.state === "out"
+                    ? "url(#arrow-out)"
+                    : e.state === "in"
+                      ? "url(#arrow-in)"
+                      : "url(#arrow-idle)";
+                return (
+                  <path
+                    key={e.key}
+                    d={e.d}
+                    fill="none"
+                    stroke={stroke}
+                    strokeWidth={width}
+                    strokeOpacity={opacity}
+                    markerEnd={marker}
+                    data-print="edge"
+                  />
+                );
+              })}
 
-            return (
-              <g
-                key={mod.id}
-                onClick={() => onSelectModule(mod.id)}
-                className="cursor-pointer"
-                opacity={isDimmed ? 0.48 : 1}
-                role="button"
-                tabIndex={0}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    onSelectModule(mod.id);
-                  }
-                }}
-              >
+            {/* Dynamic call-flow trace edges */}
+            {traceEdgePaths.map((te) => (
+              <path
+                key={te.key}
+                d={te.d}
+                fill="none"
+                stroke={te.active ? "#38BDF8" : "#10B981"}
+                strokeWidth={te.active ? 3.2 : 2.2}
+                strokeOpacity={te.active ? 1 : 0.8}
+                strokeDasharray={te.active ? "7 4" : undefined}
+                data-print="edge"
+                markerEnd={te.active ? "url(#arrow-out)" : "url(#arrow-in)"}
+              />
+            ))}
+
+            {/* Tier header labels rendered ABOVE edges with clean dark backing so arrows never obscure text */}
+            {TIER_BANDS.map((band) => (
+              <g key={`lbl-${band.label}`}>
                 <rect
-                  x={x}
-                  y={y}
-                  width={NODE_W}
-                  height={NODE_H}
-                  rx={8}
-                  fill={
-                    isSelected
-                      ? "#0C2D48"
-                      : isVisited
-                        ? "#0D2926"
-                        : "#111C33"
-                  }
-                  stroke={
-                    isSelected
-                      ? "#38BDF8"
-                      : isVisited
-                        ? "#10B981"
-                        : isOut
-                          ? "#38BDF8"
-                          : isIn
-                            ? "#10B981"
-                            : "#334155"
-                  }
-                  strokeWidth={isSelected ? 2.8 : isVisited || isOut || isIn ? 1.8 : 1.1}
-                />
-                <rect
-                  x={x + 1}
-                  y={y + 1}
-                  width={NODE_W - 2}
-                  height={5}
-                  rx={2}
-                  fill={isSelected ? "#38BDF8" : isVisited ? "#10B981" : meta.colorHex}
-                  fillOpacity={isSelected ? 1 : 0.78}
+                  data-print="tier-label"
+                  x={30}
+                  y={band.y + 8}
+                  width={Math.min(540, band.label.length * 7.8 + 24)}
+                  height={20}
+                  rx={4}
+                  fill="#0B1120"
+                  fillOpacity={0.92}
                 />
                 <text
-                  x={cx}
-                  y={y + 29}
-                  textAnchor="middle"
-                  fill="#F8FAFC"
-                  fontSize={13.5}
-                  fontWeight={700}
-                  fontFamily="JetBrains Mono, monospace"
-                >
-                  {mod.shortName}
-                </text>
-                <text
-                  x={cx}
-                  y={y + 47}
-                  textAnchor="middle"
-                  fill="#94A3B8"
+                  x={38}
+                  y={band.y + 22}
+                  fill="#E2E8F0"
                   fontSize={11}
-                >
-                  {mod.functionCount > 0
-                    ? `${mod.linesOfCode} строк · ${mod.functionCount} ф-й`
-                    : `${mod.linesOfCode} строк · заголовок`}
-                </text>
-                <text
-                  x={cx}
-                  y={y + 63}
-                  textAnchor="middle"
-                  fill={isSelected ? "#7DD3FC" : isVisited ? "#6EE7B7" : meta.colorHex}
-                  fontSize={10}
                   fontWeight={600}
+                  letterSpacing="0.04em"
                 >
-                  {isSelected && trace
-                    ? "● АКТИВНЫЙ ШАГ"
-                    : isVisited
-                      ? "✓ ПРОЙДЕНО"
-                      : meta.shortRu}
+                  {band.label}
                 </text>
               </g>
-            );
-          })}
-        </svg>
+            ))}
+
+            {/* Module boxes */}
+            {ARCHITECTURE_MODULES.map((mod) => {
+              const meta = LAYER_META[mod.layer];
+              const isSelected = mod.id === activeId;
+              const isVisited = trace ? visitedSet.has(mod.id) && !isSelected : false;
+              const isOut = !trace && outgoingDeps.has(mod.id);
+              const isIn = !trace && incomingDeps.has(mod.id);
+              const isDimmed = Boolean(trace && !isSelected && !isVisited);
+              const [cx, cy] = NODE_COORDS_2D[mod.id] ?? mod.pos2D;
+              const x = cx - NODE_W / 2;
+              const y = cy - NODE_H / 2;
+
+              return (
+                <g
+                  key={mod.id}
+                  onClick={() => onSelectModule(mod.id)}
+                  className="cursor-pointer"
+                  opacity={isDimmed ? 0.48 : 1}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      onSelectModule(mod.id);
+                    }
+                  }}
+                >
+                  <rect
+                    data-print={isSelected ? "selected" : isVisited ? "visited" : "node"}
+                    x={x}
+                    y={y}
+                    width={NODE_W}
+                    height={NODE_H}
+                    rx={8}
+                    fill={
+                      isSelected
+                        ? "#0C2D48"
+                        : isVisited
+                          ? "#0D2926"
+                          : "#111C33"
+                    }
+                    stroke={
+                      isSelected
+                        ? "#38BDF8"
+                        : isVisited
+                          ? "#10B981"
+                          : isOut
+                            ? "#38BDF8"
+                            : isIn
+                              ? "#10B981"
+                              : "#334155"
+                    }
+                    strokeWidth={isSelected ? 2.8 : isVisited || isOut || isIn ? 1.8 : 1.1}
+                  />
+                  <rect
+                    x={x + 1}
+                    y={y + 1}
+                    width={NODE_W - 2}
+                    height={5}
+                    rx={2}
+                    fill={isSelected ? "#38BDF8" : isVisited ? "#10B981" : meta.colorHex}
+                    fillOpacity={isSelected ? 1 : 0.78}
+                  />
+                  <text
+                    x={cx}
+                    y={y + 29}
+                    textAnchor="middle"
+                    fill="#F8FAFC"
+                    fontSize={13.5}
+                    fontWeight={700}
+                    fontFamily="JetBrains Mono, monospace"
+                  >
+                    {mod.shortName}
+                  </text>
+                  <text
+                    x={cx}
+                    y={y + 47}
+                    textAnchor="middle"
+                    fill="#94A3B8"
+                    fontSize={11}
+                  >
+                    {mod.functionCount > 0
+                      ? `${mod.linesOfCode} строк · ${mod.functionCount} ф-й`
+                      : `${mod.linesOfCode} строк · заголовок`}
+                  </text>
+                  <text
+                    x={cx}
+                    y={y + 63}
+                    textAnchor="middle"
+                    fill={isSelected ? "#7DD3FC" : isVisited ? "#6EE7B7" : meta.colorHex}
+                    fontSize={10}
+                    fontWeight={600}
+                  >
+                    {isSelected && trace
+                      ? "● АКТИВНЫЙ ШАГ"
+                      : isVisited
+                        ? "✓ ПРОЙДЕНО"
+                        : meta.shortRu}
+                  </text>
+                </g>
+              );
+            })}
+          </svg>
+        </div>
       </div>
+      <ArchitectureMapBar
+        mode="2d"
+        dockOpen={dockOpen}
+        onToggle={() => {
+          if (onDockOpenChange) onDockOpenChange(!dockOpen);
+          else setLocalDockOpen(!dockOpen);
+        }}
+        selectedModuleId={activeId}
+        trace={Boolean(trace)}
+      />
     </div>
   );
 }

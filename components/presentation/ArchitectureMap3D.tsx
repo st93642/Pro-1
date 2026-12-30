@@ -4,10 +4,10 @@ import React, { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import { ChevronDown, ChevronUp, Compass, Layers, RotateCcw } from "lucide-react";
 import { ARCHITECTURE_MODULES, LAYER_META } from "@/lib/presentation/architectureData";
 import { ArchitectureModule } from "@/lib/presentation/types";
 import type { CallFlowTraceOverlay } from "./ArchitectureMap2D";
+import ArchitectureMapBar, { CAMERA_PRESETS, type CameraPresetId } from "./ArchitectureMapBar";
 
 interface ArchitectureMap3DProps {
   selectedModuleId: string;
@@ -16,19 +16,9 @@ interface ArchitectureMap3DProps {
   trace?: CallFlowTraceOverlay;
   heightClass?: string;
   defaultDockOpen?: boolean;
+  dockOpen?: boolean;
+  onDockOpenChange?: (open: boolean) => void;
 }
-
-type CameraPresetId = "iso" | "side" | "top" | "core";
-
-const CAMERA_PRESETS: Record<
-  CameraPresetId,
-  { labelRu: string; pos: [number, number, number]; target: [number, number, number] }
-> = {
-  iso: { labelRu: "Изометрия", pos: [7.6, 6.4, 11.4], target: [0, 1.55, 0] },
-  side: { labelRu: "Срез слоёв", pos: [0.0, 2.5, 12.6], target: [0, 1.55, 0] },
-  top: { labelRu: "Вид сверху", pos: [0.0, 13.8, 2.6], target: [0, 1.1, 0] },
-  core: { labelRu: "Фокус: Ядро", pos: [-4.6, 3.6, 7.6], target: [-0.6, 1.0, 0.1] },
-};
 
 const TIER_BASE_Y = [-0.45, 0.8, 2.05, 3.25];
 const TIER_LABELS_RU = [
@@ -36,6 +26,12 @@ const TIER_LABELS_RU = [
   "ЯРУС 3 · ЯДРО & ХРАНИЛИЩЕ",
   "ЯРУС 2 · МОСТ GUI",
   "ЯРУС 1 · ИНТЕРФЕЙС (ImGui)",
+];
+const TIER_LABELS_SHORT_RU = [
+  "4 · Утилиты",
+  "3 · Ядро",
+  "2 · Мост GUI",
+  "1 · Интерфейс",
 ];
 const TIER_COLORS = ["#2DD4BF", "#10B981", "#818CF8", "#38BDF8"];
 
@@ -111,6 +107,45 @@ function createBillboardLabelTexture(
   return tex;
 }
 
+function createCompactBillboardTexture(
+  mod: ArchitectureModule,
+  accentHex: string,
+  selected: boolean
+): THREE.CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = 256;
+  canvas.height = 60;
+  const ctx = canvas.getContext("2d");
+  if (ctx) {
+    const font = '700 36px "Manrope", system-ui, sans-serif';
+    const name = mod.shortName.split("/").pop() ?? mod.shortName;
+    ctx.font = font;
+    canvas.width = Math.ceil(ctx.measureText(name).width) + 30;
+    drawRoundedRect(ctx, 2, 2, canvas.width - 4, canvas.height - 4, 10);
+    ctx.fillStyle = selected ? "#0C2342" : "#0B1324";
+    ctx.fill();
+    ctx.lineWidth = selected ? 4 : 3;
+    ctx.strokeStyle = selected ? "#F8FAFC" : accentHex;
+    ctx.stroke();
+    ctx.fillStyle = "#F8FAFC";
+    ctx.font = font;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(name, canvas.width / 2, 31);
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+interface LabelRect {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
 /** Clean architectural circuit-grid top cap (no duplicate text under billboard in Top-Down view) */
 function createTopCapTexture(
   accentHex: string,
@@ -158,15 +193,28 @@ function createTopCapTexture(
 }
 
 /** Crisp tier label sprite positioned on the left edge of each architectural shelf */
-function createTierSpriteTexture(text: string, accentHex: string): THREE.CanvasTexture {
+function createTierSpriteTexture(
+  text: string,
+  accentHex: string,
+  compact = false
+): THREE.CanvasTexture {
   const canvas = document.createElement("canvas");
   canvas.width = 640;
   canvas.height = 96;
   const ctx = canvas.getContext("2d");
 
   if (ctx) {
+    const font = compact
+      ? '700 52px "Manrope", system-ui, sans-serif'
+      : '700 30px "Manrope", system-ui, sans-serif';
+    if (compact) {
+      ctx.font = font;
+      canvas.width = Math.ceil(ctx.measureText(text).width) + 48;
+    }
+    const inset = compact ? 4 : 8;
+    const top = compact ? 4 : 12;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    drawRoundedRect(ctx, 8, 12, 624, 72, 12);
+    drawRoundedRect(ctx, inset, top, canvas.width - inset * 2, 96 - top * 2, 12);
     ctx.fillStyle = "rgba(11, 17, 32, 0.92)";
     ctx.fill();
     ctx.lineWidth = 3;
@@ -174,7 +222,7 @@ function createTierSpriteTexture(text: string, accentHex: string): THREE.CanvasT
     ctx.stroke();
 
     ctx.fillStyle = accentHex;
-    ctx.font = '700 30px "Manrope", system-ui, sans-serif';
+    ctx.font = font;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText(text, canvas.width / 2, 49);
@@ -191,13 +239,20 @@ export default function ArchitectureMap3D({
   onSelectModule,
   onFallbackTo2D,
   trace,
-  heightClass = "h-[540px]",
+  heightClass = "h-[clamp(340px,56svh,500px)] sm:h-[clamp(480px,70vh,820px)]",
   defaultDockOpen = true,
+  dockOpen: controlledDockOpen,
+  onDockOpenChange,
 }: ArchitectureMap3DProps) {
   const mountRef = useRef<HTMLDivElement>(null);
   const [explode, setExplode] = useState(0.25);
   const [activePreset, setActivePreset] = useState<CameraPresetId>("iso");
-  const [dockOpen, setDockOpen] = useState(defaultDockOpen);
+  const [localDockOpen, setLocalDockOpen] = useState(defaultDockOpen);
+  const dockOpen = controlledDockOpen ?? localDockOpen;
+  const toggleDock = () => {
+    if (onDockOpenChange) onDockOpenChange(!dockOpen);
+    else setLocalDockOpen(!dockOpen);
+  };
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [webglError, setWebglError] = useState<string | null>(null);
 
@@ -261,12 +316,12 @@ export default function ArchitectureMap3D({
       return;
     }
 
-    const width = Math.max(container.clientWidth, 320);
-    const height = Math.max(container.clientHeight, 320);
+    const width = Math.max(container.clientWidth, 1);
+    const height = Math.max(container.clientHeight, 1);
     renderer.setPixelRatio(
       isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2)
     );
-    renderer.setSize(width, height);
+    renderer.setSize(width, height, false);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.08;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -278,6 +333,9 @@ export default function ArchitectureMap3D({
     };
     renderer.domElement.addEventListener("webglcontextlost", handleContextLost, false);
     container.appendChild(renderer.domElement);
+    renderer.domElement.style.width = "100%";
+    renderer.domElement.style.height = "auto";
+    renderer.domElement.style.display = "block";
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color("#0B1120");
@@ -291,7 +349,6 @@ export default function ArchitectureMap3D({
 
     const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 80);
     camera.position.set(...CAMERA_PRESETS.iso.pos);
-
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.target.set(...CAMERA_PRESETS.iso.target);
     controls.enableDamping = !isSoftwareGl;
@@ -352,7 +409,7 @@ export default function ArchitectureMap3D({
 
     // 4 Architectural glass-slate decks flush directly beneath each tier's plinths + left-edge tier labels
     const tierDeckColors = ["#112B2D", "#0F2928", "#1E1B4B", "#0C2D48"];
-    const tierDecks: { mesh: THREE.Mesh; label: THREE.Sprite; baseY: number; tierIndex: number }[] = [];
+    const tierDecks: { mesh: THREE.Mesh; label: THREE.Sprite; tex: THREE.CanvasTexture; shortTex: THREE.CanvasTexture; baseY: number; tierIndex: number }[] = [];
 
     for (let t = 0; t < 4; t++) {
       const trayGeo = new THREE.BoxGeometry(9.6, 0.045, 4.4);
@@ -380,6 +437,7 @@ export default function ArchitectureMap3D({
 
       // Left-side architectural tier tag sprite
       const tierTex = createTierSpriteTexture(TIER_LABELS_RU[t], TIER_COLORS[t]);
+      const shortTierTex = createTierSpriteTexture(TIER_LABELS_SHORT_RU[t], TIER_COLORS[t], true);
       const tierSpriteMat = new THREE.SpriteMaterial({
         map: tierTex,
         transparent: true,
@@ -389,10 +447,11 @@ export default function ArchitectureMap3D({
       tierSprite.scale.set(2.35, 0.35, 1);
       tierSprite.position.set(-6.25, trayBaseY + 0.24, 0.0);
       tierSprite.renderOrder = 2;
+      tierSprite.userData.tierIndex = t;
       scene.add(tierSprite);
 
-      tierDecks.push({ mesh: tray, label: tierSprite, baseY: trayBaseY, tierIndex: t });
-      disposables.push(trayGeo, trayMat, edgesGeo, edgesMat, tierTex, tierSpriteMat);
+      tierDecks.push({ mesh: tray, label: tierSprite, tex: tierTex, shortTex: shortTierTex, baseY: trayBaseY, tierIndex: t });
+      disposables.push(trayGeo, trayMat, edgesGeo, edgesMat, tierTex, shortTierTex, tierSpriteMat);
     }
 
     // Build composite 3D module assemblies
@@ -406,6 +465,8 @@ export default function ArchitectureMap3D({
       billboardMat: THREE.SpriteMaterial;
       normalTex: THREE.CanvasTexture;
       selectedTex: THREE.CanvasTexture;
+      billboard: THREE.Sprite;
+      compactTex: [THREE.CanvasTexture, THREE.CanvasTexture] | null;
       height: number;
     }
 
@@ -546,6 +607,8 @@ export default function ArchitectureMap3D({
         billboardMat,
         normalTex,
         selectedTex,
+        billboard,
+        compactTex: null,
         height: blockHeight + 0.07,
       });
     }
@@ -762,13 +825,24 @@ export default function ArchitectureMap3D({
                 : curTrace
                   ? 0.22
                   : 0.38;
-        const wantedTex = isSel ? rt.selectedTex : rt.normalTex;
+        const compact = (narrowLabels ?? container.clientWidth < 640);
+        if (compact && !rt.compactTex) {
+          const accent = LAYER_META[rt.mod.layer].colorHex;
+          rt.compactTex = [
+            createCompactBillboardTexture(rt.mod, accent, false),
+            createCompactBillboardTexture(rt.mod, accent, true),
+          ];
+          disposables.push(...rt.compactTex);
+        }
+        const wantedTex = compact && rt.compactTex
+          ? rt.compactTex[isSel ? 1 : 0]
+          : isSel ? rt.selectedTex : rt.normalTex;
         if (rt.billboardMat.map !== wantedTex) {
           rt.billboardMat.map = wantedTex;
           rt.billboardMat.needsUpdate = true;
         }
         rt.billboardMat.opacity =
-          isSel || isVisited || isHover || isRelated ? 1.0 : curTrace ? 0.55 : 0.86;
+          isSel || isVisited || isHover || isRelated ? 1.0 : curTrace ? (compact ? 0.82 : 0.55) : 0.86;
       }
 
       for (const c of conduits) {
@@ -797,6 +871,159 @@ export default function ArchitectureMap3D({
           c.mat.emissiveIntensity = 0.05;
           c.mat.opacity = 0.22;
         }
+      }
+    };
+
+    const labelSprites: THREE.Sprite[] = [
+      ...tierDecks.map((deck) => deck.label),
+      ...pickables.filter((obj): obj is THREE.Sprite => obj instanceof THREE.Sprite),
+    ];
+    const labelWorld = new THREE.Vector3();
+    const labelView = new THREE.Vector3();
+    const labelScreen = new THREE.Vector3();
+    const labelSize = new THREE.Vector2();
+    let narrowLabels: boolean | null = null;
+
+    const updateNarrowLabels = () => {
+      renderer.getSize(labelSize);
+      const w = labelSize.x;
+      const h = labelSize.y;
+      const narrow = w < 640;
+      if (narrow !== narrowLabels) {
+        narrowLabels = narrow;
+        for (const deck of tierDecks) {
+          const mat = deck.label.material;
+          mat.map = narrow ? deck.shortTex : deck.tex;
+          mat.needsUpdate = true;
+          deck.label.scale.set(2.35, 0.35, 1);
+        }
+        for (const sprite of labelSprites) {
+          sprite.center.set(0.5, 0.5);
+          sprite.frustumCulled = !narrow;
+        }
+        if (!narrow) {
+          for (const rt of moduleMap.values()) rt.billboard.scale.set(1.68, 0.47, 1);
+        }
+        updateVisualHighlights();
+      }
+      if (!narrow) return;
+
+      scene.updateMatrixWorld();
+      camera.updateMatrixWorld();
+      const e = camera.projectionMatrix.elements;
+
+      for (const deck of tierDecks) {
+        deck.label.getWorldPosition(labelWorld);
+        const depth = -labelView.copy(labelWorld).applyMatrix4(camera.matrixWorldInverse).z;
+        const pixelsPerUnit = (e[5] * h) / (2 * Math.max(depth, camera.near));
+        const height = Math.max(0.42, 18 / pixelsPerUnit);
+        const img = deck.shortTex.image as HTMLCanvasElement;
+        deck.label.scale.set((height * img.width) / img.height, height, 1);
+      }
+
+      const placed: LabelRect[] = [];
+      const rectAt = (cx: number, cy: number, pw: number, ph: number): LabelRect => ({
+        left: cx - pw / 2,
+        top: cy - ph / 2,
+        right: cx + pw / 2,
+        bottom: cy + ph / 2,
+      });
+      const hint = container.nextElementSibling as HTMLElement | null;
+      if (hint) {
+        const hr = hint.getBoundingClientRect();
+        if (hr.width > 0 && hr.height > 0) {
+          placed.push({ left: 0, top: 0, right: w, bottom: hint.offsetTop + hint.offsetHeight });
+        }
+      }
+
+      const selectedId = traceRef.current ? traceRef.current.activeModuleId : selectedRef.current;
+      const modules = [...moduleMap.values()].sort(
+        (a, b) => Number(b.mod.id === selectedId) - Number(a.mod.id === selectedId)
+      );
+      const ordered = [...tierDecks.map((deck) => deck.label), ...modules.map((rt) => rt.billboard)];
+
+      for (const sprite of ordered) {
+        sprite.center.set(0.5, 0.5);
+        sprite.getWorldPosition(labelWorld);
+        const depth = -labelView.copy(labelWorld).applyMatrix4(camera.matrixWorldInverse).z;
+        if (depth <= camera.near) continue;
+        labelScreen.copy(labelWorld).project(camera);
+        const x = ((labelScreen.x + 1) * w) / 2;
+        const y = ((1 - labelScreen.y) * h) / 2;
+
+        if (typeof sprite.userData.moduleId === "string") {
+          const img = sprite.material.map?.image as HTMLCanvasElement | undefined;
+          if (img) {
+            const aspect = img.width / img.height;
+            const ph = Math.min(w < 340 ? 19 : 21, (w - 8) / aspect);
+            const pixelsPerUnit = (e[5] * h) / (2 * depth);
+            const height = ph / pixelsPerUnit;
+            sprite.scale.set(height * aspect, height, 1);
+          }
+        }
+
+        const pw = (sprite.scale.x * e[0] * w) / (2 * depth);
+        const ph = (sprite.scale.y * e[5] * h) / (2 * depth);
+        if (pw <= 0 || ph <= 0) continue;
+
+        // On narrow maps, place tier labels in the free area below the modules.
+        if (typeof sprite.userData.tierIndex === "number") {
+          const order = 3 - sprite.userData.tierIndex;
+          const cols = w >= 440 ? 4 : 2;
+          const rows = 4 / cols;
+          const col = order % cols;
+          const row = Math.floor(order / cols);
+          const cell = (w - 16) / cols;
+          const cx = 8 + col * cell + cell / 2;
+          const cy = h - 8 - ph / 2 - (rows - 1 - row) * (ph + 4);
+          const boundedX = THREE.MathUtils.clamp(cx, 4 + pw / 2, Math.max(4 + pw / 2, w - 4 - pw / 2));
+          sprite.center.set(0.5 - (boundedX - x) / pw, 0.5 + (cy - y) / ph);
+          placed.push(rectAt(boundedX, cy, pw, ph));
+          continue;
+        }
+
+        // Keep nearby labels fully visible without pulling distant offscreen labels into view.
+        if (x < -pw || x > w + pw || y < -ph || y > h + ph) continue;
+        const margin = 4;
+        const minX = Math.min(margin + pw / 2, w / 2);
+        const maxX = Math.max(w - margin - pw / 2, w / 2);
+        const minY = Math.min(margin + ph / 2, h / 2);
+        const maxY = Math.max(h - margin - ph / 2, h / 2);
+        const startX = THREE.MathUtils.clamp(x, minX, maxX);
+        const startY = THREE.MathUtils.clamp(y, minY, maxY);
+        const gap = 3;
+        const xs = [startX, minX, maxX];
+        const ys = [startY, minY, maxY];
+        for (const rect of placed) {
+          xs.push(rect.left - gap - pw / 2, rect.right + gap + pw / 2);
+          ys.push(rect.top - gap - ph / 2, rect.bottom + gap + ph / 2);
+        }
+
+        let cx = startX;
+        let cy = startY;
+        let best = Infinity;
+        for (const testX of xs) {
+          if (testX < minX || testX > maxX) continue;
+          for (const testY of ys) {
+            if (testY < minY || testY > maxY) continue;
+            const distance = (testX - startX) ** 2 + (testY - startY) ** 2;
+            if (distance >= best) continue;
+            const rect = rectAt(testX, testY, pw, ph);
+            const overlaps = placed.some((other) =>
+              rect.left < other.right + gap - 0.01 &&
+              rect.right + gap - 0.01 > other.left &&
+              rect.top < other.bottom + gap - 0.01 &&
+              rect.bottom + gap - 0.01 > other.top
+            );
+            if (!overlaps) {
+              best = distance;
+              cx = testX;
+              cy = testY;
+            }
+          }
+        }
+        placed.push(rectAt(cx, cy, pw, ph));
+        sprite.center.set(0.5 - (cx - x) / pw, 0.5 + (cy - y) / ph);
       }
     };
 
@@ -857,6 +1084,7 @@ export default function ArchitectureMap3D({
       }
 
       updateVisualHighlights();
+      updateNarrowLabels();
       renderer.render(scene, camera);
       needsRender = false;
 
@@ -934,11 +1162,11 @@ export default function ArchitectureMap3D({
 
     const resizeObserver = new ResizeObserver((entries) => {
       for (const entry of entries) {
-        const w = Math.max(Math.floor(entry.contentRect.width), 300);
-        const h = Math.max(Math.floor(entry.contentRect.height), 300);
+        const w = Math.max(Math.floor(entry.contentRect.width), 1);
+        const h = Math.max(Math.floor(entry.contentRect.height), 1);
         camera.aspect = w / h;
         camera.updateProjectionMatrix();
-        renderer.setSize(w, h);
+        renderer.setSize(w, h, false);
         requestRender();
       }
     });
@@ -1003,105 +1231,44 @@ export default function ArchitectureMap3D({
     : null;
 
   return (
-    <div
-      className={`relative ${heightClass} w-full rounded-xl border border-slate-700/70 bg-[#0B1120] overflow-hidden select-none`}
-    >
-      {/* WebGL Canvas Host */}
-      <div ref={mountRef} className="w-full h-full" />
+    <div data-map="3d" className="w-full space-y-3">
+      <div
+        className={`relative architecture-map-print ${heightClass} w-full rounded-xl border border-slate-700/70 bg-[#0B1120] overflow-hidden select-none`}
+      >
+        {/* WebGL Canvas Host */}
+        <div ref={mountRef} className="architecture-map-print-host w-full h-full" />
 
-      {/* Clean non-clipping top-left hint (no backdrop-blur over WebGL) */}
-      <div className="pointer-events-none absolute top-3 left-3 max-w-[calc(100%-24px)] px-3 py-1.5 rounded-md bg-[#0F172A] border border-slate-700/80 text-xs text-slate-300 truncate">
-        {hoveredMod ? (
-          <span>
-            <span className="font-mono text-sky-300">{hoveredMod.shortName}</span>
-            {" · "}
-            <span className="tabular-nums">{hoveredMod.linesOfCode} строк</span>
-            {" · клик для выбора"}
-          </span>
-        ) : trace?.stepLabelRu ? (
-          <span className="text-sky-200 font-medium">{trace.stepLabelRu}</span>
-        ) : (
-          <span>ЛКМ: вращение · Колесо: зум · Клик: выбор модуля</span>
-        )}
-      </div>
-
-      {/* Collapsible bottom dock (solid opaque surface, NO backdrop-filter over WebGL) */}
-      <div className="absolute bottom-3 left-3 right-3 flex flex-col items-center pointer-events-none">
-        <div className="pointer-events-auto w-full max-w-2xl rounded-lg border border-slate-700/80 bg-[#0F172A] shadow-xl">
-          <div className="flex items-center justify-between px-3 py-2 border-b border-slate-800/80">
-            <div className="flex items-center gap-2 text-xs font-medium text-slate-200">
-              <Compass className="w-3.5 h-3.5 text-sky-400" aria-hidden="true" />
-              <span>Управление 3D-картой</span>
-              <span className="text-slate-500">·</span>
-              <span className="text-slate-400">Высота блока = LOC</span>
-            </div>
-            <button
-              type="button"
-              onClick={() => setDockOpen((v) => !v)}
-              className="inline-flex items-center gap-1 text-xs text-slate-400 hover:text-slate-100 transition-colors cursor-pointer"
-            >
-              <span>{dockOpen ? "Свернуть" : "Развернуть"}</span>
-              {dockOpen ? (
-                <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
-              ) : (
-                <ChevronUp className="w-3.5 h-3.5" aria-hidden="true" />
-              )}
-            </button>
-          </div>
-
-          {dockOpen && (
-            <div className="px-3 py-2.5 flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-1.5 flex-wrap">
-                {(Object.keys(CAMERA_PRESETS) as CameraPresetId[]).map((presetKey) => {
-                  const active = activePreset === presetKey;
-                  return (
-                    <button
-                      key={presetKey}
-                      type="button"
-                      onClick={() => handlePreset(presetKey)}
-                      className={`px-2.5 py-1 rounded text-xs font-medium transition-colors cursor-pointer ${
-                        active
-                          ? "bg-sky-500 text-slate-950"
-                          : "bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white"
-                      }`}
-                    >
-                      {CAMERA_PRESETS[presetKey].labelRu}
-                    </button>
-                  );
-                })}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setExplode(0.25);
-                    handlePreset("iso");
-                  }}
-                  title="Сбросить вид"
-                  className="p-1.5 rounded bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white transition-colors cursor-pointer"
-                >
-                  <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-                </button>
-              </div>
-
-              <label className="flex items-center gap-2.5 text-xs text-slate-300">
-                <Layers className="w-3.5 h-3.5 text-amber-400 shrink-0" aria-hidden="true" />
-                <span className="whitespace-nowrap">Разнесение слоёв</span>
-                <input
-                  type="range"
-                  min={0}
-                  max={1}
-                  step={0.05}
-                  value={explode}
-                  onChange={(e) => setExplode(Number(e.target.value))}
-                  className="w-24 accent-sky-400 cursor-pointer"
-                />
-                <span className="font-mono tabular-nums text-sky-300 w-9 text-right">
-                  {Math.round(explode * 100)}%
-                </span>
-              </label>
-            </div>
+        {/* Clean non-clipping top-left hint (no backdrop-blur over WebGL) */}
+        <div data-print-step={trace?.stepLabelRu && !hoveredMod ? "true" : undefined} className="architecture-map-hint pointer-events-none absolute top-3 left-3 max-w-[calc(100%-24px)] px-3 py-1.5 rounded-md bg-[#0F172A] border border-slate-700/80 text-xs text-slate-300 truncate">
+          {hoveredMod ? (
+            <span>
+              <span className="font-mono text-sky-300">{hoveredMod.shortName}</span>
+              {" · "}
+              <span className="tabular-nums">{hoveredMod.linesOfCode} строк</span>
+              {" · клик для выбора"}
+            </span>
+          ) : trace?.stepLabelRu ? (
+            <span className="text-sky-200 font-medium">{trace.stepLabelRu}</span>
+          ) : (
+            <span>ЛКМ: вращение · Колесо: зум · Клик: выбор модуля</span>
           )}
         </div>
+
       </div>
+
+      {/* Control bar below the map */}
+      <ArchitectureMapBar
+        dockOpen={dockOpen}
+        onToggle={toggleDock}
+        activePreset={activePreset}
+        onPreset={handlePreset}
+        explode={explode}
+        onExplode={setExplode}
+        onReset={() => {
+          setExplode(0.25);
+          handlePreset("iso");
+        }}
+      />
     </div>
   );
 }

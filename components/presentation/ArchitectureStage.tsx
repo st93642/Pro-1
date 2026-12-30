@@ -5,13 +5,15 @@ import { ArrowRight, Box, Cpu, FileCode2, GitFork, Map as MapIcon } from "lucide
 import { ARCHITECTURE_MODULES, LAYER_META } from "@/lib/presentation/architectureData";
 import { ParsedFunction } from "@/lib/presentation/types";
 import dynamic from "next/dynamic";
+import { ArchitectureMapLoading, MapLoadingDockContext } from "./ArchitectureMapBar";
 
 const ArchitectureMap3D = dynamic(() => import("./ArchitectureMap3D"), {
   ssr: false,
   loading: () => (
-    <div className="h-[540px] rounded-xl border border-slate-700/70 bg-[#0B1120] flex items-center justify-center text-xs text-slate-400">
-      Загрузка 3D-карты архитектуры...
-    </div>
+    <ArchitectureMapLoading
+      heightClass="h-[clamp(340px,56svh,500px)] sm:h-[clamp(480px,70vh,820px)]"
+      message="Загрузка 3D-карты архитектуры..."
+    />
   ),
 });
 import ArchitectureMap2D from "./ArchitectureMap2D";
@@ -26,6 +28,7 @@ export default function ArchitectureStage({
   onInspectFunction,
 }: ArchitectureStageProps) {
   const [viewMode, setViewMode] = useState<"3d" | "2d">("3d");
+  const [dockOpen, setDockOpen] = useState(true);
   const [selectedModuleId, setSelectedModuleId] = useState<string>("library.cpp");
 
   const selectedMod = useMemo(
@@ -92,17 +95,23 @@ export default function ArchitectureStage({
         </div>
       </div>
 
-      {/* Main split: 3D/2D canvas + Module Inspector */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
-        <div className="xl:col-span-8">
+      {/* Full-width 3D/2D map, controls, chips and Module Inspector below */}
+      <div className="space-y-3">
+        <div>
           {viewMode === "3d" ? (
-            <ArchitectureMap3D
-              selectedModuleId={selectedModuleId}
-              onSelectModule={setSelectedModuleId}
-              onFallbackTo2D={() => setViewMode("2d")}
-            />
+            <MapLoadingDockContext.Provider value={dockOpen}>
+              <ArchitectureMap3D
+                dockOpen={dockOpen}
+                onDockOpenChange={setDockOpen}
+                selectedModuleId={selectedModuleId}
+                onSelectModule={setSelectedModuleId}
+                onFallbackTo2D={() => setViewMode("2d")}
+              />
+            </MapLoadingDockContext.Provider>
           ) : (
             <ArchitectureMap2D
+              dockOpen={dockOpen}
+              onDockOpenChange={setDockOpen}
               selectedModuleId={selectedModuleId}
               onSelectModule={setSelectedModuleId}
             />
@@ -130,121 +139,125 @@ export default function ArchitectureStage({
           </div>
         </div>
 
-        {/* Right Module Inspector */}
-        <aside className="xl:col-span-4 rounded-xl border border-slate-700/70 bg-[#111C33] p-4 flex flex-col gap-4 xl:h-[540px] xl:overflow-y-auto">
-          <div>
-            <div className="flex items-center justify-between gap-2">
-              <span className={`text-xs font-semibold ${layerMeta.textClass}`}>
-                {selectedMod.layerLabelRu}
-              </span>
-              <span className="font-mono text-xs text-slate-400 tabular-nums">
-                {selectedMod.linesOfCode} LOC ·{" "}
-                {moduleFunctions.length > 0 ? `${moduleFunctions.length} ф-й` : "заголовок"}
-              </span>
+        {/* Module Inspector below the map */}
+        <aside className="rounded-xl border border-slate-700/70 bg-[#111C33] p-4 grid grid-cols-1 lg:grid-cols-2 gap-x-6 gap-y-4 items-start">
+          <div className="space-y-4">
+            <div>
+              <div className="flex items-center justify-between gap-2">
+                <span className={`text-xs font-semibold ${layerMeta.textClass}`}>
+                  {selectedMod.layerLabelRu}
+                </span>
+                <span className="font-mono text-xs text-slate-400 tabular-nums">
+                  {selectedMod.linesOfCode} LOC ·{" "}
+                  {moduleFunctions.length > 0 ? `${moduleFunctions.length} ф-й` : "заголовок"}
+                </span>
+              </div>
+              <h3 className="mt-1 font-mono text-lg font-bold text-slate-50 flex items-center gap-2">
+                <FileCode2 className="w-4 h-4 text-sky-400 shrink-0" aria-hidden="true" />
+                <span>{selectedMod.file}</span>
+              </h3>
+              <p className="mt-2 text-sm text-slate-300 leading-relaxed">
+                {selectedMod.roleRu}
+              </p>
             </div>
-            <h3 className="mt-1 font-mono text-lg font-bold text-slate-50 flex items-center gap-2">
-              <FileCode2 className="w-4 h-4 text-sky-400 shrink-0" aria-hidden="true" />
-              <span>{selectedMod.file}</span>
-            </h3>
-            <p className="mt-2 text-sm text-slate-300 leading-relaxed">
-              {selectedMod.roleRu}
-            </p>
-          </div>
 
-          <div className="border-t border-slate-800 pt-3">
-            <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2 flex items-center gap-1.5">
-              <Cpu className="w-3.5 h-3.5 text-sky-400" aria-hidden="true" />
-              <span>Ключевые обязанности</span>
-            </h4>
-            <ul className="space-y-1.5 text-xs text-slate-300 leading-relaxed">
-              {selectedMod.highlightsRu.map((item) => (
-                <li key={item} className="flex items-start gap-2">
-                  <span className="text-sky-400 mt-0.5">›</span>
-                  <span>{item}</span>
-                </li>
-              ))}
-            </ul>
+            <div className="border-t border-slate-800 pt-3">
+              <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2 flex items-center gap-1.5">
+                <Cpu className="w-3.5 h-3.5 text-sky-400" aria-hidden="true" />
+                <span>Ключевые обязанности</span>
+              </h4>
+              <ul className="space-y-1.5 text-xs text-slate-300 leading-relaxed">
+                {selectedMod.highlightsRu.map((item) => (
+                  <li key={item} className="flex items-start gap-2">
+                    <span className="text-sky-400 mt-0.5">›</span>
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
           </div>
 
           {/* Dependencies */}
-          <div className="border-t border-slate-800 pt-3 grid grid-cols-2 gap-3 text-xs">
-            <div>
-              <div className="font-semibold text-slate-400 mb-1.5 flex items-center gap-1">
-                <GitFork className="w-3 h-3 text-sky-400" aria-hidden="true" />
-                <span>Подключает (#include)</span>
-              </div>
-              {selectedMod.dependencies.length === 0 ? (
-                <span className="text-slate-500">Нет внутренних зависимостей</span>
-              ) : (
-                <div className="flex flex-wrap gap-1.5">
-                  {selectedMod.dependencies.map((dep) => (
-                    <button
-                      key={dep}
-                      type="button"
-                      onClick={() => setSelectedModuleId(dep)}
-                      className="font-mono text-sky-300 hover:text-sky-200 underline decoration-sky-500/40 underline-offset-2 cursor-pointer"
-                    >
-                      {dep}
-                    </button>
-                  ))}
+          <div className="space-y-4 lg:border-l lg:border-slate-800 lg:pl-6">
+            <div className="border-t border-slate-800 pt-3 grid grid-cols-2 gap-3 text-xs">
+              <div>
+                <div className="font-semibold text-slate-400 mb-1.5 flex items-center gap-1">
+                  <GitFork className="w-3 h-3 text-sky-400" aria-hidden="true" />
+                  <span>Подключает (#include)</span>
                 </div>
-              )}
-            </div>
-            <div>
-              <div className="font-semibold text-slate-400 mb-1.5">
-                Используется из
+                {selectedMod.dependencies.length === 0 ? (
+                  <span className="text-slate-500">Нет внутренних зависимостей</span>
+                ) : (
+                  <div className="flex flex-wrap gap-1.5">
+                    {selectedMod.dependencies.map((dep) => (
+                      <button
+                        key={dep}
+                        type="button"
+                        onClick={() => setSelectedModuleId(dep)}
+                        className="font-mono text-sky-300 hover:text-sky-200 underline decoration-sky-500/40 underline-offset-2 cursor-pointer"
+                      >
+                        {dep}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
-              {callers.length === 0 ? (
-                <span className="text-slate-500">Верхний уровень GUI</span>
-              ) : (
-                <div className="flex flex-wrap gap-1.5">
-                  {callers.map((c) => (
-                    <button
-                      key={c.id}
-                      type="button"
-                      onClick={() => setSelectedModuleId(c.id)}
-                      className="font-mono text-emerald-300 hover:text-emerald-200 underline decoration-emerald-500/40 underline-offset-2 cursor-pointer"
-                    >
-                      {c.shortName}
-                    </button>
-                  ))}
+              <div>
+                <div className="font-semibold text-slate-400 mb-1.5">
+                  Используется из
                 </div>
-              )}
+                {callers.length === 0 ? (
+                  <span className="text-slate-500">Верхний уровень GUI</span>
+                ) : (
+                  <div className="flex flex-wrap gap-1.5">
+                    {callers.map((c) => (
+                      <button
+                        key={c.id}
+                        type="button"
+                        onClick={() => setSelectedModuleId(c.id)}
+                        className="font-mono text-emerald-300 hover:text-emerald-200 underline decoration-emerald-500/40 underline-offset-2 cursor-pointer"
+                      >
+                        {c.shortName}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
             </div>
-          </div>
 
-          {/* Functions inside this file */}
-          <div className="border-t border-slate-800 pt-3 flex-1 min-h-0 flex flex-col">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                Функции модуля ({moduleFunctions.length})
-              </span>
-              <span className="text-[11px] text-slate-500">Клик → MANPAGE</span>
-            </div>
-            {moduleFunctions.length === 0 ? (
-              <p className="text-xs text-slate-400">
-                Заголовочный файл содержит объявления структур и прототипы функций (реализации находятся в соответствующем .cpp файле).
-              </p>
-            ) : (
-              <div className="space-y-1 overflow-y-auto pr-1">
-                {moduleFunctions.map((fn) => (
-                  <button
-                    key={fn.id}
-                    type="button"
-                    onClick={() => onInspectFunction(fn.id)}
-                    className="w-full text-left px-2.5 py-1.5 rounded-md bg-slate-900/70 hover:bg-slate-800 border border-slate-800/80 hover:border-sky-500/50 transition-colors flex items-center justify-between gap-2 group cursor-pointer"
-                  >
-                    <span className="font-mono text-xs text-slate-200 group-hover:text-sky-300 truncate">
-                      {fn.name}
-                    </span>
-                    <ArrowRight
-                      className="w-3.5 h-3.5 text-slate-500 group-hover:text-sky-400 shrink-0"
-                      aria-hidden="true"
-                    />
-                  </button>
-                ))}
+            {/* Functions inside this file */}
+            <div className="border-t border-slate-800 pt-3 flex flex-col">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                  Функции модуля ({moduleFunctions.length})
+                </span>
+                <span className="text-[11px] text-slate-500">Клик → MANPAGE</span>
               </div>
-            )}
+              {moduleFunctions.length === 0 ? (
+                <p className="text-xs text-slate-400">
+                  Заголовочный файл содержит объявления структур и прототипы функций (реализации находятся в соответствующем .cpp файле).
+                </p>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1">
+                  {moduleFunctions.map((fn) => (
+                    <button
+                      key={fn.id}
+                      type="button"
+                      onClick={() => onInspectFunction(fn.id)}
+                      className="w-full text-left px-2.5 py-1.5 rounded-md bg-slate-900/70 hover:bg-slate-800 border border-slate-800/80 hover:border-sky-500/50 transition-colors flex items-center justify-between gap-2 group cursor-pointer"
+                    >
+                      <span className="font-mono text-xs text-slate-200 group-hover:text-sky-300 truncate">
+                        {fn.name}
+                      </span>
+                      <ArrowRight
+                        className="w-3.5 h-3.5 text-slate-500 group-hover:text-sky-400 shrink-0"
+                        aria-hidden="true"
+                      />
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
         </aside>
       </div>

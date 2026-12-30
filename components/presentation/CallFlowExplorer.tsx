@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
+import { ArchitectureMapLoading, MapLoadingDockContext } from "./ArchitectureMapBar";
 import {
   ArrowRight,
   Box,
@@ -17,9 +18,12 @@ import ArchitectureMap2D, { CallFlowTraceOverlay } from "./ArchitectureMap2D";
 const ArchitectureMap3D = dynamic(() => import("./ArchitectureMap3D"), {
   ssr: false,
   loading: () => (
-    <div className="h-[460px] rounded-xl border border-slate-700/70 bg-[#0B1120] blueprint-subgrid flex items-center justify-center text-sm text-slate-400">
-      Загрузка синхронизированной 3D-сцены…
-    </div>
+    <ArchitectureMapLoading
+      heightClass="h-[clamp(320px,52svh,460px)] sm:h-[clamp(420px,60vh,680px)]"
+      message="Загрузка синхронизированной 3D-сцены…"
+      blueprint
+      defaultDockOpen={false}
+    />
   ),
 });
 
@@ -41,6 +45,7 @@ export default function CallFlowExplorer({
   const [scenarioId, setScenarioId] = useState<string>(CALL_FLOW_SCENARIOS[0].id);
   const [stepIdx, setStepIdx] = useState<number>(0);
   const [mapMode, setMapMode] = useState<"2d" | "3d">("2d");
+  const [dockOpen, setDockOpen] = useState(false);
 
   useEffect(() => {
     if (!requestedScenarioId) return;
@@ -288,20 +293,25 @@ export default function CallFlowExplorer({
 
           {mapMode === "2d" ? (
             <ArchitectureMap2D
+              dockOpen={dockOpen}
+              onDockOpenChange={setDockOpen}
               selectedModuleId={traceOverlay.activeModuleId}
               onSelectModule={handleMapModuleClick}
               trace={traceOverlay}
-              heightClass="h-[460px]"
+              heightClass="h-[clamp(320px,52svh,460px)] sm:h-[clamp(420px,60vh,680px)]"
             />
           ) : (
-            <ArchitectureMap3D
-              selectedModuleId={traceOverlay.activeModuleId}
-              onSelectModule={handleMapModuleClick}
-              onFallbackTo2D={() => setMapMode("2d")}
-              trace={traceOverlay}
-              heightClass="h-[460px]"
-              defaultDockOpen={false}
-            />
+            <MapLoadingDockContext.Provider value={dockOpen}>
+              <ArchitectureMap3D
+                dockOpen={dockOpen}
+                onDockOpenChange={setDockOpen}
+                selectedModuleId={traceOverlay.activeModuleId}
+                onSelectModule={handleMapModuleClick}
+                onFallbackTo2D={() => setMapMode("2d")}
+                trace={traceOverlay}
+                heightClass="h-[clamp(320px,52svh,460px)] sm:h-[clamp(420px,60vh,680px)]"
+              />
+            </MapLoadingDockContext.Provider>
           )}
 
           <p className="text-[11px] text-slate-400 leading-relaxed">
