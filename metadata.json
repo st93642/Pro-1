@@ -1,5 +1,8 @@
 {
   "name": "Library Manager",
   "description": "Modern desktop split-pane library management utility for Project-1 books, readers, loans, and binary datasets.",
-  "requestFramePermissions": []
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
 }
