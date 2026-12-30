@@ -117,12 +117,11 @@ export default function MemoryBinaryBlueprint() {
             <span>Кликните на любое поле схемы, чтобы проверить смещение и назначение</span>
             <span className="font-mono">0 Б → {activeLayout.totalBytes} Б</span>
           </div>
-          <div className="flex flex-wrap lg:flex-nowrap gap-1.5 w-full">
+          <div className="flex flex-wrap xl:flex-nowrap gap-2 w-full overflow-x-auto pb-1">
             {activeLayout.fields.map((field) => {
               const style = ROLE_STYLES[field.role];
               const isSelected = field.name === selectedField.name;
-              // Balanced proportional weight (sqrt scaling so 2B pad is still comfortably clickable alongside 120B title)
-              const weight = Math.max(1, Math.sqrt(field.size) * 1.4);
+              const weight = Math.max(1, Math.sqrt(field.size) * 1.2);
 
               return (
                 <button
@@ -130,21 +129,21 @@ export default function MemoryBinaryBlueprint() {
                   type="button"
                   onClick={() => setSelectedFieldName(field.name)}
                   style={{ flexGrow: weight }}
-                  className={`min-w-[84px] rounded-lg border px-2.5 py-3 text-left transition-all cursor-pointer ${
+                  className={`min-w-[116px] rounded-lg border px-3 py-3 text-left transition-all cursor-pointer ${
                     style.bg
                   } ${
                     isSelected
                       ? "border-white ring-2 ring-sky-400/70"
-                      : `${style.border} opacity-85 hover:opacity-100`
+                      : `${style.border} opacity-90 hover:opacity-100`
                   }`}
                 >
-                  <div className="font-mono text-[11px] text-slate-400 tabular-nums">
+                  <div className="font-mono text-[11px] text-slate-400 tabular-nums whitespace-nowrap">
                     +{field.offset}..{field.offset + field.size - 1}
                   </div>
-                  <div className={`font-mono text-xs font-semibold mt-1 truncate ${style.text}`}>
+                  <div className={`font-mono text-xs font-semibold mt-1 whitespace-nowrap ${style.text}`}>
                     {field.name}
                   </div>
-                  <div className="font-mono text-[11px] text-slate-300 mt-1 tabular-nums">
+                  <div className="font-mono text-[11px] text-slate-300 mt-1 tabular-nums whitespace-nowrap">
                     {field.size} Б
                   </div>
                 </button>

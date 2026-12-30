@@ -757,7 +757,7 @@ export default function AlgorithmLab({
                 <span className="font-mono text-xs text-emerald-300">Сложность: O(n) вместо O(n²)</span>
               </div>
 
-              <div className="grid grid-cols-5 gap-2">
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
                 {curCompact.arr.map((cell, i) => {
                   const isRead = i === curCompact.read;
                   const isWrite = i === curCompact.write;
@@ -777,11 +777,12 @@ export default function AlgorithmLab({
                       }`}
                     >
                       <div className="font-mono text-[10px] text-slate-400">books[{i}]</div>
-                      <div className="font-mono text-xs font-semibold mt-1">{cell}</div>
-                      <div className="font-mono text-[10px] mt-1.5 h-4">
-                        {isRead && <span className="text-sky-300">read↑</span>}
-                        {isRead && isWrite && " "}
-                        {isWrite && <span className="text-amber-300">write↑</span>}
+                      <div className="font-mono text-xs font-semibold mt-1 whitespace-nowrap">
+                        {cell}
+                      </div>
+                      <div className="font-mono text-[10px] mt-1.5 min-h-[16px] flex items-center justify-center gap-1.5">
+                        {isRead && <span className="text-sky-300 font-semibold">read↑</span>}
+                        {isWrite && <span className="text-amber-300 font-semibold">write↑</span>}
                       </div>
                     </div>
                   );

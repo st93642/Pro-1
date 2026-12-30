@@ -136,7 +136,7 @@ export default function WalJournalSimulator({
           </span>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
           {CRASH_POINTS.map((item) => {
             const active = item.step === cp.step;
             const isCritical = item.step === 4;
@@ -145,7 +145,7 @@ export default function WalJournalSimulator({
                 key={item.step}
                 type="button"
                 onClick={() => setSelectedStep(item.step)}
-                className={`text-left rounded-lg border p-2.5 transition-all cursor-pointer ${
+                className={`text-left rounded-lg border p-3 transition-all cursor-pointer ${
                   active
                     ? isCritical
                       ? "bg-amber-500/20 border-amber-400 text-amber-100"
@@ -158,7 +158,7 @@ export default function WalJournalSimulator({
                   {isCritical && <AlertOctagon className="w-3.5 h-3.5 text-amber-400" aria-hidden="true" />}
                   {item.step === 6 && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />}
                 </div>
-                <div className="text-xs font-medium mt-1 leading-snug line-clamp-2">
+                <div className="text-xs font-medium mt-1 leading-snug">
                   {item.labelRu}
                 </div>
               </button>

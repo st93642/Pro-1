@@ -14,19 +14,98 @@ interface ArchitectureMap3DProps {
   onFallbackTo2D: () => void;
 }
 
-type CameraPresetId = "iso" | "top" | "side" | "core";
+type CameraPresetId = "iso" | "side" | "top" | "core";
 
 const CAMERA_PRESETS: Record<
   CameraPresetId,
   { labelRu: string; pos: [number, number, number]; target: [number, number, number] }
 > = {
-  iso: { labelRu: "Изометрия", pos: [8.4, 6.2, 9.6], target: [0, 1.35, 0] },
-  side: { labelRu: "Срез слоёв", pos: [0.2, 2.2, 11.4], target: [0, 1.45, 0] },
-  top: { labelRu: "Вид сверху", pos: [0.0, 12.2, 3.2], target: [0, 1.0, 0] },
-  core: { labelRu: "Фокус: Ядро", pos: [-4.8, 3.4, 6.4], target: [-0.8, 0.85, 0.1] },
+  iso: { labelRu: "Изометрия", pos: [7.6, 6.4, 11.4], target: [0, 1.55, 0] },
+  side: { labelRu: "Срез слоёв", pos: [0.0, 2.5, 12.6], target: [0, 1.55, 0] },
+  top: { labelRu: "Вид сверху", pos: [0.0, 13.8, 2.6], target: [0, 1.1, 0] },
+  core: { labelRu: "Фокус: Ядро", pos: [-4.6, 3.6, 7.6], target: [-0.6, 1.0, 0.1] },
 };
 
-function createModuleLabelTexture(
+const TIER_BASE_Y = [-0.45, 0.8, 2.05, 3.25];
+const TIER_LABELS_RU = [
+  "ЯРУС 4 · УТИЛИТЫ & ТИПЫ",
+  "ЯРУС 3 · ЯДРО & ХРАНИЛИЩЕ",
+  "ЯРУС 2 · МОСТ GUI",
+  "ЯРУС 1 · ИНТЕРФЕЙС (ImGui)",
+];
+const TIER_COLORS = ["#2DD4BF", "#10B981", "#818CF8", "#38BDF8"];
+
+function drawRoundedRect(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number
+) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+}
+
+/** Crisp always-facing billboard badge floating neatly above each 3D module */
+function createBillboardLabelTexture(
+  mod: ArchitectureModule,
+  accentHex: string,
+  selected: boolean
+): THREE.CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = 512;
+  canvas.height = 148;
+  const ctx = canvas.getContext("2d");
+
+  if (ctx) {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // Opaque high-contrast dark blueprint placard
+    drawRoundedRect(ctx, 10, 10, 492, 128, 18);
+    ctx.fillStyle = selected ? "#0C2342" : "#0B1324";
+    ctx.fill();
+
+    ctx.lineWidth = selected ? 6 : 3.5;
+    ctx.strokeStyle = selected ? "#F8FAFC" : accentHex;
+    ctx.stroke();
+
+    // Left vertical color bar inside placard
+    drawRoundedRect(ctx, 22, 24, 12, 100, 6);
+    ctx.fillStyle = accentHex;
+    ctx.fill();
+
+    // Filename in bold monospace
+    ctx.fillStyle = "#F8FAFC";
+    ctx.font = '700 44px "JetBrains Mono", ui-monospace, monospace';
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillText(mod.shortName, 52, 58);
+
+    // Metrics subtitle
+    ctx.fillStyle = "#CBD5E1";
+    ctx.font = '500 28px "Manrope", system-ui, sans-serif';
+    const metaText = `${mod.linesOfCode} строк · ${mod.functionCount} ф-й`;
+    ctx.fillText(metaText, 52, 106);
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/** Crisp faceplate mounted directly on the front/top of the 3D module body */
+function createFaceplateTexture(
   mod: ArchitectureModule,
   accentHex: string,
   maxAnisotropy: number
@@ -40,32 +119,56 @@ function createModuleLabelTexture(
     ctx.fillStyle = "#0F172A";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    // Subtle blueprint frame
     ctx.strokeStyle = accentHex;
     ctx.lineWidth = 6;
     ctx.strokeRect(10, 10, canvas.width - 20, canvas.height - 20);
 
-    // Top accent strip
     ctx.fillStyle = accentHex;
-    ctx.fillRect(10, 10, canvas.width - 20, 18);
+    ctx.fillRect(10, 10, canvas.width - 20, 16);
 
-    // Module filename
     ctx.fillStyle = "#F8FAFC";
-    ctx.font = '600 44px "JetBrains Mono", monospace';
+    ctx.font = '700 44px "JetBrains Mono", ui-monospace, monospace';
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(mod.shortName, canvas.width / 2, 112);
+    ctx.fillText(mod.shortName, canvas.width / 2, 114);
 
-    // Metrics line
     ctx.fillStyle = "#94A3B8";
-    ctx.font = '500 28px "Manrope", sans-serif';
-    const metaText = `${mod.linesOfCode} строк · ${mod.functionCount} ф-й`;
-    ctx.fillText(metaText, canvas.width / 2, 182);
+    ctx.font = '600 28px "Manrope", system-ui, sans-serif';
+    ctx.fillText(`${mod.linesOfCode} LOC · ${mod.functionCount} ф-й`, canvas.width / 2, 184);
   }
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = Math.min(8, maxAnisotropy);
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/** Crisp tier label sprite positioned on the left edge of each architectural shelf */
+function createTierSpriteTexture(text: string, accentHex: string): THREE.CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = 640;
+  canvas.height = 96;
+  const ctx = canvas.getContext("2d");
+
+  if (ctx) {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    drawRoundedRect(ctx, 8, 12, 624, 72, 12);
+    ctx.fillStyle = "rgba(11, 17, 32, 0.92)";
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = accentHex;
+    ctx.stroke();
+
+    ctx.fillStyle = accentHex;
+    ctx.font = '700 30px "Manrope", system-ui, sans-serif';
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(text, canvas.width / 2, 49);
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
   tex.needsUpdate = true;
   return tex;
 }
@@ -76,7 +179,7 @@ export default function ArchitectureMap3D({
   onFallbackTo2D,
 }: ArchitectureMap3DProps) {
   const mountRef = useRef<HTMLDivElement>(null);
-  const [explode, setExplode] = useState(0.35);
+  const [explode, setExplode] = useState(0.25);
   const [activePreset, setActivePreset] = useState<CameraPresetId>("iso");
   const [dockOpen, setDockOpen] = useState(true);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
@@ -106,7 +209,6 @@ export default function ArchitectureMap3D({
     const container = mountRef.current;
     if (!container) return;
 
-    // Detect software GL before creating the full renderer
     let isSoftwareGl = false;
     let renderer: THREE.WebGLRenderer;
     try {
@@ -150,9 +252,9 @@ export default function ArchitectureMap3D({
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color("#0B1120");
-    scene.fog = new THREE.FogExp2("#0B1120", 0.032);
+    scene.fog = new THREE.FogExp2("#0B1120", 0.024);
 
-    // Studio IBL environment on every device
+    // Studio IBL environment
     const pmrem = new THREE.PMREMGenerator(renderer);
     const envTarget = pmrem.fromScene(new RoomEnvironment(), 0.04);
     scene.environment = envTarget.texture;
@@ -166,36 +268,37 @@ export default function ArchitectureMap3D({
     controls.enableDamping = !isSoftwareGl;
     controls.dampingFactor = 0.08;
     controls.autoRotate = false;
-    controls.minDistance = 4.5;
-    controls.maxDistance = 22;
+    controls.minDistance = 5.0;
+    controls.maxDistance = 24;
     controls.maxPolarAngle = Math.PI * 0.485;
 
     // Three-point architectural lighting
-    const hemiLight = new THREE.HemisphereLight("#BAE6FD", "#0F172A", 0.65);
+    const hemiLight = new THREE.HemisphereLight("#BAE6FD", "#0F172A", 0.7);
     scene.add(hemiLight);
 
-    const keyLight = new THREE.DirectionalLight("#FFF7ED", 1.55);
-    keyLight.position.set(7.5, 11.5, 6.5);
+    const keyLight = new THREE.DirectionalLight("#FFF7ED", 1.5);
+    keyLight.position.set(8, 12, 7.5);
     if (!isSoftwareGl) {
       keyLight.castShadow = true;
       keyLight.shadow.mapSize.set(1024, 1024);
       keyLight.shadow.camera.near = 2;
-      keyLight.shadow.camera.far = 30;
-      keyLight.shadow.camera.left = -8;
-      keyLight.shadow.camera.right = 8;
-      keyLight.shadow.camera.top = 8;
-      keyLight.shadow.camera.bottom = -8;
+      keyLight.shadow.camera.far = 32;
+      keyLight.shadow.camera.left = -9;
+      keyLight.shadow.camera.right = 9;
+      keyLight.shadow.camera.top = 9;
+      keyLight.shadow.camera.bottom = -9;
       keyLight.shadow.bias = -0.0005;
     }
     scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight("#38BDF8", 0.8);
-    rimLight.position.set(-8, 5, -7);
+    const rimLight = new THREE.DirectionalLight("#38BDF8", 0.85);
+    rimLight.position.set(-8, 6, -7);
     scene.add(rimLight);
 
-    // Blueprint grounding floor + technical grid
     const disposables: Array<{ dispose: () => void }> = [envTarget];
-    const floorGeo = new THREE.PlaneGeometry(34, 34);
+
+    // Blueprint grounding floor + technical grid
+    const floorGeo = new THREE.PlaneGeometry(40, 40);
     const floorMat = new THREE.MeshStandardMaterial({
       color: "#0D1528",
       roughness: 0.92,
@@ -203,33 +306,58 @@ export default function ArchitectureMap3D({
     });
     const floorMesh = new THREE.Mesh(floorGeo, floorMat);
     floorMesh.rotation.x = -Math.PI / 2;
-    floorMesh.position.y = -1.15;
+    floorMesh.position.y = -1.25;
     floorMesh.receiveShadow = !isSoftwareGl;
     scene.add(floorMesh);
     disposables.push(floorGeo, floorMat);
 
-    const gridHelper = new THREE.GridHelper(24, 24, 0x1e3a5f, 0x13223b);
-    gridHelper.position.y = -1.14;
+    const gridHelper = new THREE.GridHelper(28, 28, 0x1e3a5f, 0x13223b);
+    gridHelper.position.y = -1.24;
     scene.add(gridHelper);
 
-    // Architectural tier trays (4 subtle glass-slate decks showing strict layer boundaries)
-    const tierHeights = [-0.55, 0.65, 1.72, 2.8];
-    const tierColors = ["#1E293B", "#0F2928", "#1E1B4B", "#0C2D48"];
-    const tierDecks: THREE.Mesh[] = [];
+    // 4 Architectural glass-slate decks flush directly beneath each tier's plinths + left-edge tier labels
+    const tierDeckColors = ["#112B2D", "#0F2928", "#1E1B4B", "#0C2D48"];
+    const tierDecks: { mesh: THREE.Mesh; label: THREE.Sprite; baseY: number; tierIndex: number }[] = [];
+
     for (let t = 0; t < 4; t++) {
-      const trayGeo = new THREE.BoxGeometry(9.2, 0.04, 4.4);
+      const trayGeo = new THREE.BoxGeometry(9.6, 0.045, 4.4);
       const trayMat = new THREE.MeshStandardMaterial({
-        color: tierColors[t],
-        roughness: 0.75,
-        metalness: 0.25,
+        color: tierDeckColors[t],
+        roughness: 0.72,
+        metalness: 0.28,
         transparent: true,
-        opacity: 0.34,
+        opacity: 0.42,
       });
       const tray = new THREE.Mesh(trayGeo, trayMat);
-      tray.position.set(0, tierHeights[t], 0);
+      const trayBaseY = TIER_BASE_Y[t] - 0.025;
+      tray.position.set(0, trayBaseY, 0);
       scene.add(tray);
-      tierDecks.push(tray);
-      disposables.push(trayGeo, trayMat);
+
+      // Subtle wireframe edge around each tier deck for blueprint clarity
+      const edgesGeo = new THREE.EdgesGeometry(trayGeo);
+      const edgesMat = new THREE.LineBasicMaterial({
+        color: TIER_COLORS[t],
+        transparent: true,
+        opacity: 0.35,
+      });
+      const deckWire = new THREE.LineSegments(edgesGeo, edgesMat);
+      tray.add(deckWire);
+
+      // Left-side architectural tier tag sprite
+      const tierTex = createTierSpriteTexture(TIER_LABELS_RU[t], TIER_COLORS[t]);
+      const tierSpriteMat = new THREE.SpriteMaterial({
+        map: tierTex,
+        transparent: true,
+        depthTest: false,
+      });
+      const tierSprite = new THREE.Sprite(tierSpriteMat);
+      tierSprite.scale.set(2.55, 0.38, 1);
+      tierSprite.position.set(-5.95, trayBaseY + 0.24, 0.0);
+      tierSprite.renderOrder = 2;
+      scene.add(tierSprite);
+
+      tierDecks.push({ mesh: tray, label: tierSprite, baseY: trayBaseY, tierIndex: t });
+      disposables.push(trayGeo, trayMat, edgesGeo, edgesMat, tierTex, tierSpriteMat);
     }
 
     // Build composite 3D module assemblies
@@ -240,7 +368,9 @@ export default function ArchitectureMap3D({
       tierIndex: number;
       coreMat: THREE.MeshStandardMaterial;
       railMat: THREE.MeshStandardMaterial;
-      hitMesh: THREE.Mesh;
+      billboardMat: THREE.SpriteMaterial;
+      normalTex: THREE.CanvasTexture;
+      selectedTex: THREE.CanvasTexture;
       height: number;
     }
 
@@ -250,23 +380,23 @@ export default function ArchitectureMap3D({
 
     for (const mod of ARCHITECTURE_MODULES) {
       const meta = LAYER_META[mod.layer];
+      const tierBaseY = TIER_BASE_Y[meta.tierIndex];
       const group = new THREE.Group();
-      const [px, py, pz] = mod.pos3D;
-      group.position.set(px, py, pz);
+      group.position.set(mod.pos3D[0], tierBaseY, mod.pos3D[2]);
 
-      const blockHeight = 0.26 + Math.min(0.82, (mod.linesOfCode / 750) * 0.78);
-      const blockWidth = mod.id === "guiApp.h" ? 2.4 : 1.85;
-      const blockDepth = 1.18;
+      const blockHeight = 0.28 + Math.min(0.76, (mod.linesOfCode / 750) * 0.72);
+      const blockWidth = mod.id === "guiApp.h" ? 2.45 : 1.9;
+      const blockDepth = 1.22;
 
-      // 1. Chamfered plinth base
-      const plinthGeo = new THREE.BoxGeometry(blockWidth + 0.14, 0.07, blockDepth + 0.14);
+      // 1. Chamfered plinth base grounded flush on deck
+      const plinthGeo = new THREE.BoxGeometry(blockWidth + 0.14, 0.065, blockDepth + 0.14);
       const plinthMat = new THREE.MeshStandardMaterial({
         color: "#1E293B",
-        roughness: 0.5,
+        roughness: 0.48,
         metalness: 0.55,
       });
       const plinth = new THREE.Mesh(plinthGeo, plinthMat);
-      plinth.position.y = 0.035;
+      plinth.position.y = 0.0325;
       plinth.castShadow = !isSoftwareGl;
       plinth.receiveShadow = !isSoftwareGl;
       group.add(plinth);
@@ -277,12 +407,12 @@ export default function ArchitectureMap3D({
       const coreMat = new THREE.MeshStandardMaterial({
         color: "#132038",
         emissive: new THREE.Color(meta.colorHex),
-        emissiveIntensity: 0.1,
+        emissiveIntensity: 0.12,
         roughness: 0.42,
-        metalness: 0.45,
+        metalness: 0.42,
       });
       const body = new THREE.Mesh(bodyGeo, coreMat);
-      body.position.y = 0.07 + blockHeight / 2;
+      body.position.y = 0.065 + blockHeight / 2;
       body.castShadow = !isSoftwareGl;
       body.receiveShadow = !isSoftwareGl;
       body.userData = { moduleId: mod.id };
@@ -296,34 +426,34 @@ export default function ArchitectureMap3D({
       const railMat = new THREE.MeshStandardMaterial({
         color: meta.colorHex,
         emissive: new THREE.Color(meta.colorHex),
-        emissiveIntensity: 0.55,
+        emissiveIntensity: 0.6,
         roughness: 0.25,
         metalness: 0.6,
       });
       const rail = new THREE.Mesh(railGeo, railMat);
-      rail.position.y = 0.07 + blockHeight - 0.04;
+      rail.position.y = 0.065 + blockHeight - 0.03;
       group.add(rail);
       disposables.push(railGeo, railMat);
 
-      // 4. Crisp CanvasTexture top nameplate
-      const labelTex = createModuleLabelTexture(mod, meta.colorHex, maxAniso);
+      // 4. Crisp top faceplate (for Top-Down camera preset)
+      const topTex = createFaceplateTexture(mod, meta.colorHex, maxAniso);
       const plateGeo = new THREE.PlaneGeometry(blockWidth - 0.08, blockDepth - 0.08);
       const plateMat = new THREE.MeshStandardMaterial({
-        map: labelTex,
+        map: topTex,
         roughness: 0.48,
         metalness: 0.15,
       });
       const plate = new THREE.Mesh(plateGeo, plateMat);
       plate.rotation.x = -Math.PI / 2;
-      plate.position.y = 0.075 + blockHeight;
+      plate.position.y = 0.07 + blockHeight;
       plate.userData = { moduleId: mod.id };
       plate.layers.enable(1);
       group.add(plate);
       pickables.push(plate);
-      disposables.push(labelTex, plateGeo, plateMat);
+      disposables.push(topTex, plateGeo, plateMat);
 
-      // 5. Corner architectural fasteners (4 metallic pins)
-      const pinGeo = new THREE.CylinderGeometry(0.032, 0.032, 0.09, 10);
+      // 5. Corner architectural fasteners
+      const pinGeo = new THREE.CylinderGeometry(0.03, 0.03, 0.085, 8);
       const pinMat = new THREE.MeshStandardMaterial({
         color: "#64748B",
         roughness: 0.3,
@@ -335,25 +465,57 @@ export default function ArchitectureMap3D({
       for (const sx of [-1, 1]) {
         for (const sz of [-1, 1]) {
           const pin = new THREE.Mesh(pinGeo, pinMat);
-          pin.position.set(sx * dx, 0.06, sz * dz);
+          pin.position.set(sx * dx, 0.055, sz * dz);
           group.add(pin);
         }
       }
+
+      // 6. Always-readable floating billboard label right above each module!
+      const normalTex = createBillboardLabelTexture(mod, meta.colorHex, false);
+      const selectedTex = createBillboardLabelTexture(mod, meta.colorHex, true);
+      const billboardMat = new THREE.SpriteMaterial({
+        map: normalTex,
+        transparent: true,
+        depthTest: false,
+      });
+      const billboard = new THREE.Sprite(billboardMat);
+      billboard.scale.set(1.88, 0.54, 1);
+      billboard.position.set(0, 0.07 + blockHeight + 0.34, 0);
+      billboard.renderOrder = 3;
+      billboard.userData = { moduleId: mod.id };
+      billboard.layers.enable(1);
+      group.add(billboard);
+      pickables.push(billboard);
+      disposables.push(normalTex, selectedTex, billboardMat);
+
+      // Tiny vertical stem anchoring the floating label to the module roof
+      const stemGeo = new THREE.CylinderGeometry(0.012, 0.012, 0.14, 6);
+      const stemMat = new THREE.MeshBasicMaterial({
+        color: meta.colorHex,
+        transparent: true,
+        opacity: 0.75,
+      });
+      const stem = new THREE.Mesh(stemGeo, stemMat);
+      stem.position.set(0, 0.07 + blockHeight + 0.07, 0);
+      group.add(stem);
+      disposables.push(stemGeo, stemMat);
 
       scene.add(group);
       moduleMap.set(mod.id, {
         mod,
         group,
-        baseY: py,
+        baseY: tierBaseY,
         tierIndex: meta.tierIndex,
         coreMat,
         railMat,
-        hitMesh: body,
-        height: blockHeight + 0.08,
+        billboardMat,
+        normalTex,
+        selectedTex,
+        height: blockHeight + 0.07,
       });
     }
 
-    // Build dependency conduits (rebuilt only when explode settles, or scaled/positioned dynamically)
+    // Build dependency conduits cleanly between plinth underside (caller) and deck top (callee)
     interface ConduitRuntime {
       fromId: string;
       toId: string;
@@ -378,17 +540,36 @@ export default function ArchitectureMap3D({
         for (const depId of mod.dependencies) {
           const toRt = moduleMap.get(depId);
           if (!toRt) continue;
-          const yFrom = fromRt.baseY + (fromRt.tierIndex - 1.5) * currentExplode * 1.15;
+          const yFrom = fromRt.baseY + (fromRt.tierIndex - 1.5) * currentExplode * 1.1;
           const yTo =
-            toRt.baseY + (toRt.tierIndex - 1.5) * currentExplode * 1.15 + toRt.height;
-          const p0 = new THREE.Vector3(fromRt.mod.pos3D[0], yFrom + 0.04, fromRt.mod.pos3D[2]);
-          const p3 = new THREE.Vector3(toRt.mod.pos3D[0], yTo, toRt.mod.pos3D[2]);
-          const midY = (p0.y + p3.y) * 0.5;
-          const p1 = new THREE.Vector3(p0.x, midY, p0.z);
-          const p2 = new THREE.Vector3(p3.x, midY, p3.z);
+            toRt.baseY + (toRt.tierIndex - 1.5) * currentExplode * 1.1 + toRt.height;
+          const sameTier = fromRt.tierIndex === toRt.tierIndex;
 
-          const curve = new THREE.CubicBezierCurve3(p0, p1, p2, p3);
-          const tubeGeo = new THREE.TubeGeometry(curve, 16, 0.022, 6, false);
+          const p0 = new THREE.Vector3(
+            fromRt.mod.pos3D[0],
+            sameTier ? yFrom + 0.16 : yFrom - 0.03,
+            fromRt.mod.pos3D[2]
+          );
+          const p3 = new THREE.Vector3(
+            toRt.mod.pos3D[0],
+            sameTier ? yFrom + 0.16 : yTo - 0.02,
+            toRt.mod.pos3D[2]
+          );
+
+          const curve = sameTier
+            ? new THREE.QuadraticBezierCurve3(
+                p0,
+                new THREE.Vector3((p0.x + p3.x) * 0.5, yFrom - 0.22, (p0.z + p3.z) * 0.5),
+                p3
+              )
+            : new THREE.CubicBezierCurve3(
+                p0,
+                new THREE.Vector3(p0.x, (p0.y + p3.y) * 0.5, p0.z),
+                new THREE.Vector3(p3.x, (p0.y + p3.y) * 0.5, p3.z),
+                p3
+              );
+
+          const tubeGeo = new THREE.TubeGeometry(curve, 16, 0.02, 6, false);
           const mat = new THREE.MeshStandardMaterial({
             color: "#334155",
             emissive: new THREE.Color("#38BDF8"),
@@ -396,7 +577,7 @@ export default function ArchitectureMap3D({
             roughness: 0.35,
             metalness: 0.5,
             transparent: true,
-            opacity: 0.45,
+            opacity: 0.4,
           });
           const mesh = new THREE.Mesh(tubeGeo, mat);
           conduitGroup.add(mesh);
@@ -409,7 +590,6 @@ export default function ArchitectureMap3D({
     let lastConduitExplode = currentExplodeVal;
     buildConduits(currentExplodeVal);
 
-    // Smooth camera preset transition state
     let camTransitionActive = false;
     const camGoalPos = new THREE.Vector3(...CAMERA_PRESETS.iso.pos);
     const camGoalTarget = new THREE.Vector3(...CAMERA_PRESETS.iso.target);
@@ -422,7 +602,6 @@ export default function ArchitectureMap3D({
       requestRender();
     };
 
-    // Coalesced on-demand rendering loop
     let rafId = 0;
     let needsRender = true;
     let lastTime = performance.now();
@@ -450,8 +629,14 @@ export default function ArchitectureMap3D({
         const isSel = id === selId;
         const isHover = id === localHovered;
         const isRelated = depSet.has(id) || callerSet.has(id);
-        rt.coreMat.emissiveIntensity = isSel ? 0.42 : isHover ? 0.3 : isRelated ? 0.18 : 0.06;
-        rt.railMat.emissiveIntensity = isSel ? 1.15 : isHover ? 0.85 : isRelated ? 0.65 : 0.32;
+        rt.coreMat.emissiveIntensity = isSel ? 0.45 : isHover ? 0.3 : isRelated ? 0.2 : 0.08;
+        rt.railMat.emissiveIntensity = isSel ? 1.2 : isHover ? 0.9 : isRelated ? 0.7 : 0.38;
+        const wantedTex = isSel ? rt.selectedTex : rt.normalTex;
+        if (rt.billboardMat.map !== wantedTex) {
+          rt.billboardMat.map = wantedTex;
+          rt.billboardMat.needsUpdate = true;
+        }
+        rt.billboardMat.opacity = isSel || isHover || isRelated ? 1.0 : 0.86;
       }
 
       for (const c of conduits) {
@@ -471,7 +656,7 @@ export default function ArchitectureMap3D({
           c.mat.color.set("#334155");
           c.mat.emissive.set("#1E293B");
           c.mat.emissiveIntensity = 0.05;
-          c.mat.opacity = 0.24;
+          c.mat.opacity = 0.22;
         }
       }
     };
@@ -484,7 +669,6 @@ export default function ArchitectureMap3D({
       lastTime = now;
       let keepGoing = false;
 
-      // Damp exploded layers smoothly
       const targetExplode = explodeRef.current;
       if (Math.abs(currentExplodeVal - targetExplode) > 0.002) {
         currentExplodeVal = THREE.MathUtils.damp(currentExplodeVal, targetExplode, 7, dt);
@@ -494,10 +678,12 @@ export default function ArchitectureMap3D({
       }
 
       for (const rt of moduleMap.values()) {
-        rt.group.position.y = rt.baseY + (rt.tierIndex - 1.5) * currentExplodeVal * 1.15;
+        rt.group.position.y = rt.baseY + (rt.tierIndex - 1.5) * currentExplodeVal * 1.1;
       }
-      for (let t = 0; t < tierDecks.length; t++) {
-        tierDecks[t].position.y = tierHeights[t] + (t - 1.5) * currentExplodeVal * 1.15;
+      for (const deck of tierDecks) {
+        const y = deck.baseY + (deck.tierIndex - 1.5) * currentExplodeVal * 1.1;
+        deck.mesh.position.y = y;
+        deck.label.position.y = y + 0.24;
       }
 
       if (Math.abs(currentExplodeVal - lastConduitExplode) > 0.015) {
@@ -505,7 +691,6 @@ export default function ArchitectureMap3D({
         lastConduitExplode = currentExplodeVal;
       }
 
-      // Smooth camera preset damp
       if (camTransitionActive) {
         camera.position.x = THREE.MathUtils.damp(camera.position.x, camGoalPos.x, 6, dt);
         camera.position.y = THREE.MathUtils.damp(camera.position.y, camGoalPos.y, 6, dt);
@@ -554,7 +739,6 @@ export default function ArchitectureMap3D({
     controls.addEventListener("start", onControlsStart);
     controls.addEventListener("change", onControlsChange);
 
-    // Throttled pointer raycasting on layer 1
     const raycaster = new THREE.Raycaster();
     raycaster.layers.set(1);
     const pointer = new THREE.Vector2();
@@ -616,7 +800,6 @@ export default function ArchitectureMap3D({
     });
     resizeObserver.observe(container);
 
-    // Initial draw
     requestRender();
 
     return () => {
@@ -650,7 +833,7 @@ export default function ArchitectureMap3D({
 
   if (webglError) {
     return (
-      <div className="h-[520px] rounded-xl border border-slate-700/70 bg-[#0F172A] flex flex-col items-center justify-center p-6 text-center gap-4">
+      <div className="h-[540px] rounded-xl border border-slate-700/70 bg-[#0F172A] flex flex-col items-center justify-center p-6 text-center gap-4">
         <p className="text-sm text-slate-300">{webglError}</p>
         <button
           type="button"
@@ -668,12 +851,12 @@ export default function ArchitectureMap3D({
     : null;
 
   return (
-    <div className="relative h-[520px] w-full rounded-xl border border-slate-700/70 bg-[#0B1120] overflow-hidden select-none">
+    <div className="relative h-[540px] w-full rounded-xl border border-slate-700/70 bg-[#0B1120] overflow-hidden select-none">
       {/* WebGL Canvas Host */}
       <div ref={mountRef} className="w-full h-full" />
 
-      {/* Minimal top-left hint (no backdrop-blur over WebGL) */}
-      <div className="pointer-events-none absolute top-3 left-3 px-3 py-1.5 rounded-md bg-[#0F172A] border border-slate-700/80 text-xs text-slate-300">
+      {/* Clean non-clipping top-left hint (no backdrop-blur over WebGL) */}
+      <div className="pointer-events-none absolute top-3 left-3 max-w-[calc(100%-24px)] px-3 py-1.5 rounded-md bg-[#0F172A] border border-slate-700/80 text-xs text-slate-300 truncate">
         {hoveredMod ? (
           <span>
             <span className="font-mono text-sky-300">{hoveredMod.shortName}</span>
@@ -682,7 +865,7 @@ export default function ArchitectureMap3D({
             {" · клик для выбора"}
           </span>
         ) : (
-          <span>Вращение: ЛКМ · Зум: колесо · Клик по блоку: инспектор модуля</span>
+          <span>ЛКМ: вращение · Колесо: зум · Клик по блоку или подписи: инспектор</span>
         )}
       </div>
 
@@ -712,7 +895,6 @@ export default function ArchitectureMap3D({
 
           {dockOpen && (
             <div className="px-3 py-2.5 flex flex-wrap items-center justify-between gap-3">
-              {/* Camera presets */}
               <div className="flex items-center gap-1.5 flex-wrap">
                 {(Object.keys(CAMERA_PRESETS) as CameraPresetId[]).map((presetKey) => {
                   const active = activePreset === presetKey;
@@ -734,7 +916,7 @@ export default function ArchitectureMap3D({
                 <button
                   type="button"
                   onClick={() => {
-                    setExplode(0.35);
+                    setExplode(0.25);
                     handlePreset("iso");
                   }}
                   title="Сбросить вид"
@@ -744,7 +926,6 @@ export default function ArchitectureMap3D({
                 </button>
               </div>
 
-              {/* Exploded View slider */}
               <label className="flex items-center gap-2.5 text-xs text-slate-300">
                 <Layers className="w-3.5 h-3.5 text-amber-400 shrink-0" aria-hidden="true" />
                 <span className="whitespace-nowrap">Разнесение слоёв</span>

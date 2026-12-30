@@ -122,7 +122,7 @@ export default function ArchitectureStage({
         </div>
 
         {/* Right Module Inspector */}
-        <aside className="xl:col-span-4 rounded-xl border border-slate-700/70 bg-[#111C33] p-4 flex flex-col gap-4 h-[520px] overflow-y-auto">
+        <aside className="xl:col-span-4 rounded-xl border border-slate-700/70 bg-[#111C33] p-4 flex flex-col gap-4 h-[540px] overflow-y-auto">
           <div>
             <div className="flex items-center justify-between gap-2">
               <span className={`text-xs font-semibold ${layerMeta.textClass}`}>

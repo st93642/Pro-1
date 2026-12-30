@@ -83,49 +83,46 @@ export default function CallFlowExplorer({
         </div>
 
         {/* Visual pipeline nodes */}
-        <div className="flex flex-col lg:flex-row items-stretch gap-2">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
           {scenario.steps.map((st, idx) => {
             const isActive = idx === stepIdx;
             const isPassed = idx < stepIdx;
             const meta = LAYER_META[st.layer];
 
             return (
-              <React.Fragment key={`${scenario.id}-${st.stepNumber}`}>
-                <button
-                  type="button"
-                  onClick={() => setStepIdx(idx)}
-                  className={`flex-1 text-left rounded-lg border p-3 transition-all cursor-pointer ${
-                    isActive
-                      ? "bg-[#0B1120] border-sky-400 ring-1 ring-sky-400/60"
-                      : isPassed
-                        ? "bg-slate-900/60 border-emerald-500/40"
-                        : "bg-slate-900/40 border-slate-800 hover:border-slate-600"
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-2 text-[11px]">
-                    <span className="font-mono text-slate-400 tabular-nums">
-                      0{st.stepNumber}
-                    </span>
-                    <span className={`font-semibold ${meta.textClass}`}>
-                      {meta.shortRu}
-                    </span>
-                  </div>
-                  <div className="font-mono text-xs font-semibold text-slate-100 mt-1.5 truncate">
-                    {st.functionName}()
-                  </div>
-                  <div className="text-[11px] text-slate-400 mt-1 line-clamp-2">
-                    {st.titleRu}
-                  </div>
-                </button>
-                {idx < scenario.steps.length - 1 && (
-                  <div className="hidden lg:flex items-center justify-center text-slate-600 shrink-0">
-                    <ArrowRight
-                      className={`w-4 h-4 ${isPassed ? "text-emerald-400" : "text-slate-600"}`}
-                      aria-hidden="true"
-                    />
-                  </div>
-                )}
-              </React.Fragment>
+              <button
+                key={`${scenario.id}-${st.stepNumber}`}
+                type="button"
+                onClick={() => setStepIdx(idx)}
+                className={`text-left rounded-lg border p-3.5 transition-all cursor-pointer flex flex-col justify-between gap-1.5 ${
+                  isActive
+                    ? "bg-[#0B1120] border-sky-400 ring-1 ring-sky-400/60"
+                    : isPassed
+                      ? "bg-slate-900/60 border-emerald-500/40"
+                      : "bg-slate-900/40 border-slate-800 hover:border-slate-600"
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2 text-[11px]">
+                  <span className="font-mono text-slate-400 tabular-nums inline-flex items-center gap-1">
+                    <span>Шаг 0{st.stepNumber}</span>
+                    {idx < scenario.steps.length - 1 && (
+                      <ArrowRight
+                        className={`w-3 h-3 ${isPassed ? "text-emerald-400" : "text-slate-600"}`}
+                        aria-hidden="true"
+                      />
+                    )}
+                  </span>
+                  <span className={`font-semibold ${meta.textClass}`}>
+                    {meta.shortRu}
+                  </span>
+                </div>
+                <div className="font-mono text-xs font-bold text-slate-100 break-words">
+                  {st.functionName}()
+                </div>
+                <div className="text-xs text-slate-400 leading-snug">
+                  {st.titleRu}
+                </div>
+              </button>
             );
           })}
         </div>
