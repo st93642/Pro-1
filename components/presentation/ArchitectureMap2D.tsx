@@ -3,15 +3,25 @@
 import React from "react";
 import { ARCHITECTURE_MODULES, LAYER_META } from "@/lib/presentation/architectureData";
 
+export interface CallFlowTraceOverlay {
+  activeModuleId: string;
+  visitedModuleIds: string[];
+  activeEdge: { from: string; to: string } | null;
+  visitedEdges: { from: string; to: string }[];
+  stepLabelRu?: string;
+}
+
 interface ArchitectureMap2DProps {
   selectedModuleId: string;
   onSelectModule: (id: string) => void;
+  trace?: CallFlowTraceOverlay;
+  heightClass?: string;
 }
 
 const NODE_W = 172;
 const NODE_H = 72;
 
-// Generous non-overlapping vertical layout in 960x580 viewBox:
+// Generous non-overlapping vertical layout in 960x582 viewBox:
 // Each band has 17px+ clear headroom below the label before the node top border begins.
 const TIER_BANDS = [
   { y: 16, h: 126, nodeY: 94, label: "ЯРУС 1 · GUI (Dear ImGui + GLFW + OpenGL 3)", stroke: "#38BDF8" },
@@ -33,24 +43,52 @@ const NODE_COORDS_2D: Record<string, [number, number]> = {
   "dataTypes.h": [755, 520],
 };
 
+function computeEdgePath(
+  pFrom: [number, number],
+  pTo: [number, number],
+  curveOffset = 0
+): string {
+  const sameRow = Math.abs(pFrom[1] - pTo[1]) < 5;
+  if (sameRow) {
+    const dir = pTo[0] > pFrom[0] ? 1 : -1;
+    const x1 = pFrom[0] + dir * (NODE_W / 2);
+    const y1 = pFrom[1];
+    const x2 = pTo[0] - dir * (NODE_W / 2);
+    const y2 = pTo[1];
+    if (curveOffset !== 0) {
+      return `M ${x1} ${y1} Q ${(x1 + x2) / 2} ${y1 + curveOffset}, ${x2} ${y2}`;
+    }
+    return `M ${x1} ${y1} L ${x2} ${y2}`;
+  }
+  const goingDown = pTo[1] > pFrom[1];
+  const x1 = pFrom[0];
+  const y1 = pFrom[1] + (goingDown ? NODE_H / 2 : -NODE_H / 2);
+  const x2 = pTo[0];
+  const y2 = pTo[1] + (goingDown ? -NODE_H / 2 : NODE_H / 2);
+  const midY = (y1 + y2) / 2;
+  const cx1 = x1 + curveOffset;
+  const cx2 = x2 + curveOffset;
+  return `M ${x1} ${y1} C ${cx1} ${midY}, ${cx2} ${midY}, ${x2} ${y2}`;
+}
+
 export default function ArchitectureMap2D({
   selectedModuleId,
   onSelectModule,
+  trace,
+  heightClass = "h-[540px]",
 }: ArchitectureMap2DProps) {
   const modById = new Map(ARCHITECTURE_MODULES.map((m) => [m.id, m]));
-  const selectedMod = modById.get(selectedModuleId);
+  const activeId = trace ? trace.activeModuleId : selectedModuleId;
+  const visitedSet = new Set(trace?.visitedModuleIds ?? []);
+  const selectedMod = modById.get(activeId);
   const outgoingDeps = new Set(selectedMod?.dependencies ?? []);
   const incomingDeps = new Set(
-    ARCHITECTURE_MODULES.filter((m) => m.dependencies.includes(selectedModuleId)).map((m) => m.id)
+    ARCHITECTURE_MODULES.filter((m) => m.dependencies.includes(activeId)).map((m) => m.id)
   );
 
-  const edges: {
+  const staticEdges: {
     key: string;
-    x1: number;
-    y1: number;
-    x2: number;
-    y2: number;
-    sameRow: boolean;
+    d: string;
     state: "out" | "in" | "idle";
   }[] = [];
 
@@ -60,46 +98,104 @@ export default function ArchitectureMap2D({
       const target = modById.get(depId);
       if (!target) continue;
       const pTo = NODE_COORDS_2D[depId] ?? target.pos2D;
-      const sameRow = Math.abs(pFrom[1] - pTo[1]) < 5;
-      const state =
-        mod.id === selectedModuleId
+      const state: "out" | "in" | "idle" = trace
+        ? "idle"
+        : mod.id === selectedModuleId
           ? "out"
           : depId === selectedModuleId
             ? "in"
             : "idle";
 
-      edges.push({
+      staticEdges.push({
         key: `${mod.id}->${depId}`,
-        x1: sameRow ? pFrom[0] + (pTo[0] > pFrom[0] ? NODE_W / 2 : -NODE_W / 2) : pFrom[0],
-        y1: sameRow ? pFrom[1] : pFrom[1] + NODE_H / 2,
-        x2: sameRow ? pTo[0] + (pTo[0] > pFrom[0] ? -NODE_W / 2 : NODE_W / 2) : pTo[0],
-        y2: sameRow ? pTo[1] : pTo[1] - NODE_H / 2,
-        sameRow,
+        d: computeEdgePath(pFrom, pTo),
         state,
       });
     }
   }
 
+  // Dynamic call-flow trace edges when synced with Slide 4
+  const traceEdgePaths: {
+    key: string;
+    d: string;
+    active: boolean;
+  }[] = [];
+
+  if (trace) {
+    const seen = new Set<string>();
+    for (const edge of trace.visitedEdges) {
+      if (edge.from === edge.to) continue;
+      const k = `${edge.from}->${edge.to}`;
+      if (seen.has(k)) continue;
+      seen.add(k);
+      const pFrom = NODE_COORDS_2D[edge.from];
+      const pTo = NODE_COORDS_2D[edge.to];
+      if (!pFrom || !pTo) continue;
+      const isSameAsActive =
+        trace.activeEdge &&
+        trace.activeEdge.from === edge.from &&
+        trace.activeEdge.to === edge.to;
+      if (isSameAsActive) continue;
+      traceEdgePaths.push({
+        key: `visited-${k}`,
+        d: computeEdgePath(pFrom, pTo, -22),
+        active: false,
+      });
+    }
+    if (trace.activeEdge && trace.activeEdge.from !== trace.activeEdge.to) {
+      const pFrom = NODE_COORDS_2D[trace.activeEdge.from];
+      const pTo = NODE_COORDS_2D[trace.activeEdge.to];
+      if (pFrom && pTo) {
+        traceEdgePaths.push({
+          key: `active-${trace.activeEdge.from}->${trace.activeEdge.to}`,
+          d: computeEdgePath(pFrom, pTo, 24),
+          active: true,
+        });
+      }
+    }
+  }
+
   return (
-    <div className="h-[540px] w-full rounded-xl border border-slate-700/70 bg-[#0B1120] blueprint-subgrid overflow-hidden flex flex-col">
+    <div
+      className={`${heightClass} w-full rounded-xl border border-slate-700/70 bg-[#0B1120] blueprint-subgrid overflow-hidden flex flex-col`}
+    >
       <div className="px-4 py-2.5 border-b border-slate-800/80 bg-[#0F172A] flex flex-wrap items-center justify-between gap-2 text-xs">
-        <span className="text-slate-300">
-          2D-чертёж зависимостей · <span className="text-emerald-300 font-medium">src/core не зависит от src/gui</span>
-        </span>
-        <div className="flex items-center gap-4 text-slate-400">
-          <span className="inline-flex items-center gap-1.5">
-            <span className="w-3 h-0.5 bg-sky-400 inline-block" /> Зависит от (вниз)
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="w-3 h-0.5 bg-emerald-400 inline-block" /> Вызывается из (сверху)
-          </span>
-        </div>
+        {trace ? (
+          <>
+            <span className="text-slate-200 font-medium truncate">
+              {trace.stepLabelRu ?? "Трасса вызовов в реальном времени"}
+            </span>
+            <div className="flex items-center gap-3 text-slate-400">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 rounded-sm bg-sky-400 inline-block" /> Активный модуль
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 rounded-sm bg-emerald-400 inline-block" /> Пройдено
+              </span>
+            </div>
+          </>
+        ) : (
+          <>
+            <span className="text-slate-300">
+              2D-чертёж зависимостей ·{" "}
+              <span className="text-emerald-300 font-medium">src/core не зависит от src/gui</span>
+            </span>
+            <div className="flex items-center gap-4 text-slate-400">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-3 h-0.5 bg-sky-400 inline-block" /> Зависит от (вниз)
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-3 h-0.5 bg-emerald-400 inline-block" /> Вызывается из (сверху)
+              </span>
+            </div>
+          </>
+        )}
       </div>
 
       <div className="flex-1 min-h-0 p-2 flex items-center justify-center">
         <svg
           viewBox="0 0 960 582"
-          className="w-full h-full max-h-[490px]"
+          className="w-full h-full"
           role="img"
           aria-label="2D архитектурная схема модулей Project-1"
         >
@@ -156,14 +252,10 @@ export default function ArchitectureMap2D({
             />
           ))}
 
-          {/* Dependency edges */}
-          {edges
+          {/* Static dependency edges */}
+          {staticEdges
             .sort((a, b) => (a.state === "idle" ? -1 : 1) - (b.state === "idle" ? -1 : 1))
             .map((e) => {
-              const midY = (e.y1 + e.y2) / 2;
-              const d = e.sameRow
-                ? `M ${e.x1} ${e.y1} L ${e.x2} ${e.y2}`
-                : `M ${e.x1} ${e.y1} C ${e.x1} ${midY}, ${e.x2} ${midY}, ${e.x2} ${e.y2}`;
               const stroke =
                 e.state === "out"
                   ? "#38BDF8"
@@ -171,7 +263,7 @@ export default function ArchitectureMap2D({
                     ? "#10B981"
                     : "#334155";
               const width = e.state === "idle" ? 1.2 : 2.4;
-              const opacity = e.state === "idle" ? 0.34 : 0.95;
+              const opacity = trace ? 0.16 : e.state === "idle" ? 0.34 : 0.95;
               const marker =
                 e.state === "out"
                   ? "url(#arrow-out)"
@@ -181,7 +273,7 @@ export default function ArchitectureMap2D({
               return (
                 <path
                   key={e.key}
-                  d={d}
+                  d={e.d}
                   fill="none"
                   stroke={stroke}
                   strokeWidth={width}
@@ -191,13 +283,27 @@ export default function ArchitectureMap2D({
               );
             })}
 
+          {/* Dynamic call-flow trace edges */}
+          {traceEdgePaths.map((te) => (
+            <path
+              key={te.key}
+              d={te.d}
+              fill="none"
+              stroke={te.active ? "#38BDF8" : "#10B981"}
+              strokeWidth={te.active ? 3.2 : 2.2}
+              strokeOpacity={te.active ? 1 : 0.8}
+              strokeDasharray={te.active ? "7 4" : undefined}
+              markerEnd={te.active ? "url(#arrow-out)" : "url(#arrow-in)"}
+            />
+          ))}
+
           {/* Tier header labels rendered ABOVE edges with clean dark backing so arrows never obscure text */}
           {TIER_BANDS.map((band) => (
             <g key={`lbl-${band.label}`}>
               <rect
                 x={30}
                 y={band.y + 8}
-                width={Math.min(470, band.label.length * 7.2 + 20)}
+                width={Math.min(540, band.label.length * 7.8 + 24)}
                 height={20}
                 rx={4}
                 fill="#0B1120"
@@ -219,9 +325,11 @@ export default function ArchitectureMap2D({
           {/* Module boxes */}
           {ARCHITECTURE_MODULES.map((mod) => {
             const meta = LAYER_META[mod.layer];
-            const isSelected = mod.id === selectedModuleId;
-            const isOut = outgoingDeps.has(mod.id);
-            const isIn = incomingDeps.has(mod.id);
+            const isSelected = mod.id === activeId;
+            const isVisited = trace ? visitedSet.has(mod.id) && !isSelected : false;
+            const isOut = !trace && outgoingDeps.has(mod.id);
+            const isIn = !trace && incomingDeps.has(mod.id);
+            const isDimmed = Boolean(trace && !isSelected && !isVisited);
             const [cx, cy] = NODE_COORDS_2D[mod.id] ?? mod.pos2D;
             const x = cx - NODE_W / 2;
             const y = cy - NODE_H / 2;
@@ -231,6 +339,7 @@ export default function ArchitectureMap2D({
                 key={mod.id}
                 onClick={() => onSelectModule(mod.id)}
                 className="cursor-pointer"
+                opacity={isDimmed ? 0.48 : 1}
                 role="button"
                 tabIndex={0}
                 onKeyDown={(e) => {
@@ -246,17 +355,25 @@ export default function ArchitectureMap2D({
                   width={NODE_W}
                   height={NODE_H}
                   rx={8}
-                  fill={isSelected ? "#172554" : "#111C33"}
+                  fill={
+                    isSelected
+                      ? "#0C2D48"
+                      : isVisited
+                        ? "#0D2926"
+                        : "#111C33"
+                  }
                   stroke={
                     isSelected
-                      ? meta.colorHex
-                      : isOut
-                        ? "#38BDF8"
-                        : isIn
-                          ? "#10B981"
-                          : "#334155"
+                      ? "#38BDF8"
+                      : isVisited
+                        ? "#10B981"
+                        : isOut
+                          ? "#38BDF8"
+                          : isIn
+                            ? "#10B981"
+                            : "#334155"
                   }
-                  strokeWidth={isSelected ? 2.4 : isOut || isIn ? 1.6 : 1.1}
+                  strokeWidth={isSelected ? 2.8 : isVisited || isOut || isIn ? 1.8 : 1.1}
                 />
                 <rect
                   x={x + 1}
@@ -264,8 +381,8 @@ export default function ArchitectureMap2D({
                   width={NODE_W - 2}
                   height={5}
                   rx={2}
-                  fill={meta.colorHex}
-                  fillOpacity={isSelected ? 1 : 0.72}
+                  fill={isSelected ? "#38BDF8" : isVisited ? "#10B981" : meta.colorHex}
+                  fillOpacity={isSelected ? 1 : 0.78}
                 />
                 <text
                   x={cx}
@@ -285,17 +402,23 @@ export default function ArchitectureMap2D({
                   fill="#94A3B8"
                   fontSize={11}
                 >
-                  {mod.linesOfCode} строк · {mod.functionCount} ф-й
+                  {mod.functionCount > 0
+                    ? `${mod.linesOfCode} строк · ${mod.functionCount} ф-й`
+                    : `${mod.linesOfCode} строк · заголовок`}
                 </text>
                 <text
                   x={cx}
                   y={y + 63}
                   textAnchor="middle"
-                  fill={meta.colorHex}
+                  fill={isSelected ? "#7DD3FC" : isVisited ? "#6EE7B7" : meta.colorHex}
                   fontSize={10}
                   fontWeight={600}
                 >
-                  {meta.shortRu}
+                  {isSelected && trace
+                    ? "● АКТИВНЫЙ ШАГ"
+                    : isVisited
+                      ? "✓ ПРОЙДЕНО"
+                      : meta.shortRu}
                 </text>
               </g>
             );

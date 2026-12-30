@@ -7,11 +7,15 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
 import { ChevronDown, ChevronUp, Compass, Layers, RotateCcw } from "lucide-react";
 import { ARCHITECTURE_MODULES, LAYER_META } from "@/lib/presentation/architectureData";
 import { ArchitectureModule } from "@/lib/presentation/types";
+import type { CallFlowTraceOverlay } from "./ArchitectureMap2D";
 
 interface ArchitectureMap3DProps {
   selectedModuleId: string;
   onSelectModule: (id: string) => void;
   onFallbackTo2D: () => void;
+  trace?: CallFlowTraceOverlay;
+  heightClass?: string;
+  defaultDockOpen?: boolean;
 }
 
 type CameraPresetId = "iso" | "side" | "top" | "core";
@@ -91,10 +95,13 @@ function createBillboardLabelTexture(
     ctx.textBaseline = "middle";
     ctx.fillText(mod.shortName, 52, 58);
 
-    // Metrics subtitle
+    // Metrics subtitle (headers show "заголовок (.h)" instead of "0 ф-й")
     ctx.fillStyle = "#CBD5E1";
     ctx.font = '500 28px "Manrope", system-ui, sans-serif';
-    const metaText = `${mod.linesOfCode} строк · ${mod.functionCount} ф-й`;
+    const metaText =
+      mod.functionCount > 0
+        ? `${mod.linesOfCode} строк · ${mod.functionCount} ф-й`
+        : `${mod.linesOfCode} строк · заголовок`;
     ctx.fillText(metaText, 52, 106);
   }
 
@@ -104,37 +111,43 @@ function createBillboardLabelTexture(
   return tex;
 }
 
-/** Crisp faceplate mounted directly on the front/top of the 3D module body */
-function createFaceplateTexture(
-  mod: ArchitectureModule,
+/** Clean architectural circuit-grid top cap (no duplicate text under billboard in Top-Down view) */
+function createTopCapTexture(
   accentHex: string,
   maxAnisotropy: number
 ): THREE.CanvasTexture {
   const canvas = document.createElement("canvas");
-  canvas.width = 512;
-  canvas.height = 256;
+  canvas.width = 256;
+  canvas.height = 160;
   const ctx = canvas.getContext("2d");
 
   if (ctx) {
     ctx.fillStyle = "#0F172A";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
+    // Subtle blueprint technical grid lines
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.14)";
+    ctx.lineWidth = 1.5;
+    for (let x = 32; x < canvas.width; x += 32) {
+      ctx.beginPath();
+      ctx.moveTo(x, 12);
+      ctx.lineTo(x, canvas.height - 12);
+      ctx.stroke();
+    }
+    for (let y = 32; y < canvas.height; y += 32) {
+      ctx.beginPath();
+      ctx.moveTo(12, y);
+      ctx.lineTo(canvas.width - 12, y);
+      ctx.stroke();
+    }
+
+    // Perimeter accent bezel + front indicator strip
     ctx.strokeStyle = accentHex;
-    ctx.lineWidth = 6;
-    ctx.strokeRect(10, 10, canvas.width - 20, canvas.height - 20);
+    ctx.lineWidth = 5;
+    ctx.strokeRect(8, 8, canvas.width - 16, canvas.height - 16);
 
     ctx.fillStyle = accentHex;
-    ctx.fillRect(10, 10, canvas.width - 20, 16);
-
-    ctx.fillStyle = "#F8FAFC";
-    ctx.font = '700 44px "JetBrains Mono", ui-monospace, monospace';
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText(mod.shortName, canvas.width / 2, 114);
-
-    ctx.fillStyle = "#94A3B8";
-    ctx.font = '600 28px "Manrope", system-ui, sans-serif';
-    ctx.fillText(`${mod.linesOfCode} LOC · ${mod.functionCount} ф-й`, canvas.width / 2, 184);
+    ctx.fillRect(8, 8, canvas.width - 16, 12);
   }
 
   const tex = new THREE.CanvasTexture(canvas);
@@ -177,19 +190,24 @@ export default function ArchitectureMap3D({
   selectedModuleId,
   onSelectModule,
   onFallbackTo2D,
+  trace,
+  heightClass = "h-[540px]",
+  defaultDockOpen = true,
 }: ArchitectureMap3DProps) {
   const mountRef = useRef<HTMLDivElement>(null);
   const [explode, setExplode] = useState(0.25);
   const [activePreset, setActivePreset] = useState<CameraPresetId>("iso");
-  const [dockOpen, setDockOpen] = useState(true);
+  const [dockOpen, setDockOpen] = useState(defaultDockOpen);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [webglError, setWebglError] = useState<string | null>(null);
 
   const explodeRef = useRef(explode);
   const selectedRef = useRef(selectedModuleId);
+  const traceRef = useRef<CallFlowTraceOverlay | undefined>(trace);
   const onSelectRef = useRef(onSelectModule);
   const presetTriggerRef = useRef<((preset: CameraPresetId) => void) | null>(null);
   const requestRenderRef = useRef<(() => void) | null>(null);
+  const rebuildTraceRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     explodeRef.current = explode;
@@ -200,6 +218,12 @@ export default function ArchitectureMap3D({
     selectedRef.current = selectedModuleId;
     requestRenderRef.current?.();
   }, [selectedModuleId]);
+
+  useEffect(() => {
+    traceRef.current = trace;
+    rebuildTraceRef.current?.();
+    requestRenderRef.current?.();
+  }, [trace]);
 
   useEffect(() => {
     onSelectRef.current = onSelectModule;
@@ -319,6 +343,12 @@ export default function ArchitectureMap3D({
     const gridHelper = new THREE.GridHelper(28, 28, 0x1e3a5f, 0x13223b);
     gridHelper.position.y = -1.24;
     scene.add(gridHelper);
+    disposables.push(gridHelper.geometry);
+    if (Array.isArray(gridHelper.material)) {
+      gridHelper.material.forEach((m) => disposables.push(m));
+    } else {
+      disposables.push(gridHelper.material);
+    }
 
     // 4 Architectural glass-slate decks flush directly beneath each tier's plinths + left-edge tier labels
     const tierDeckColors = ["#112B2D", "#0F2928", "#1E1B4B", "#0C2D48"];
@@ -356,8 +386,8 @@ export default function ArchitectureMap3D({
         depthTest: false,
       });
       const tierSprite = new THREE.Sprite(tierSpriteMat);
-      tierSprite.scale.set(2.55, 0.38, 1);
-      tierSprite.position.set(-5.95, trayBaseY + 0.24, 0.0);
+      tierSprite.scale.set(2.35, 0.35, 1);
+      tierSprite.position.set(-6.25, trayBaseY + 0.24, 0.0);
       tierSprite.renderOrder = 2;
       scene.add(tierSprite);
 
@@ -440,8 +470,8 @@ export default function ArchitectureMap3D({
       group.add(rail);
       disposables.push(railGeo, railMat);
 
-      // 4. Crisp top faceplate (for Top-Down camera preset)
-      const topTex = createFaceplateTexture(mod, meta.colorHex, maxAniso);
+      // 4. Clean architectural top cap (no duplicate text colliding with floating billboard)
+      const topTex = createTopCapTexture(meta.colorHex, maxAniso);
       const plateGeo = new THREE.PlaneGeometry(blockWidth - 0.08, blockDepth - 0.08);
       const plateMat = new THREE.MeshStandardMaterial({
         map: topTex,
@@ -484,7 +514,7 @@ export default function ArchitectureMap3D({
         depthTest: false,
       });
       const billboard = new THREE.Sprite(billboardMat);
-      billboard.scale.set(1.88, 0.54, 1);
+      billboard.scale.set(1.68, 0.47, 1);
       billboard.position.set(0, 0.07 + blockHeight + 0.34, 0);
       billboard.renderOrder = 3;
       billboard.userData = { moduleId: mod.id };
@@ -591,9 +621,81 @@ export default function ArchitectureMap3D({
       }
     };
 
+    const traceGroup = new THREE.Group();
+    scene.add(traceGroup);
+    const traceMeshes: { mesh: THREE.Mesh; mat: THREE.MeshStandardMaterial }[] = [];
+
+    const buildTraceTubes = (currentExplode: number) => {
+      for (const item of traceMeshes) {
+        item.mesh.geometry.dispose();
+        item.mat.dispose();
+        traceGroup.remove(item.mesh);
+      }
+      traceMeshes.length = 0;
+
+      const curTrace = traceRef.current;
+      if (!curTrace) return;
+
+      const makeTraceTube = (fromId: string, toId: string, active: boolean) => {
+        if (fromId === toId) return;
+        const fromRt = moduleMap.get(fromId);
+        const toRt = moduleMap.get(toId);
+        if (!fromRt || !toRt) return;
+
+        const yFrom =
+          fromRt.baseY + (fromRt.tierIndex - 1.5) * currentExplode * 1.1 + fromRt.height * 0.5;
+        const yTo =
+          toRt.baseY + (toRt.tierIndex - 1.5) * currentExplode * 1.1 + toRt.height * 0.5;
+        const p0 = new THREE.Vector3(fromRt.mod.pos3D[0], yFrom, fromRt.mod.pos3D[2]);
+        const p3 = new THREE.Vector3(toRt.mod.pos3D[0], yTo, toRt.mod.pos3D[2]);
+        const mid = new THREE.Vector3(
+          (p0.x + p3.x) * 0.5,
+          Math.max(p0.y, p3.y) + (active ? 0.55 : 0.35),
+          (p0.z + p3.z) * 0.5 + (active ? 0.55 : -0.35)
+        );
+        const curve = new THREE.QuadraticBezierCurve3(p0, mid, p3);
+        const geo = new THREE.TubeGeometry(curve, 20, active ? 0.045 : 0.03, 8, false);
+        const col = active ? "#38BDF8" : "#10B981";
+        const mat = new THREE.MeshStandardMaterial({
+          color: col,
+          emissive: new THREE.Color(col),
+          emissiveIntensity: active ? 1.15 : 0.75,
+          roughness: 0.25,
+          metalness: 0.3,
+          transparent: true,
+          opacity: active ? 1.0 : 0.82,
+        });
+        const mesh = new THREE.Mesh(geo, mat);
+        traceGroup.add(mesh);
+        traceMeshes.push({ mesh, mat });
+      };
+
+      const seen = new Set<string>();
+      for (const e of curTrace.visitedEdges) {
+        const key = `${e.from}->${e.to}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const isActiveEdge =
+          curTrace.activeEdge &&
+          curTrace.activeEdge.from === e.from &&
+          curTrace.activeEdge.to === e.to;
+        if (!isActiveEdge) {
+          makeTraceTube(e.from, e.to, false);
+        }
+      }
+      if (curTrace.activeEdge) {
+        makeTraceTube(curTrace.activeEdge.from, curTrace.activeEdge.to, true);
+      }
+    };
+
     let currentExplodeVal = explodeRef.current;
     let lastConduitExplode = currentExplodeVal;
     buildConduits(currentExplodeVal);
+    buildTraceTubes(currentExplodeVal);
+
+    rebuildTraceRef.current = () => {
+      buildTraceTubes(currentExplodeVal);
+    };
 
     let camTransitionActive = false;
     const camGoalPos = new THREE.Vector3(...CAMERA_PRESETS.iso.pos);
@@ -608,6 +710,7 @@ export default function ArchitectureMap3D({
     };
 
     let rafId = 0;
+    let softwareTimerId = 0;
     let needsRender = true;
     let lastTime = performance.now();
     let localHovered: string | null = null;
@@ -623,7 +726,9 @@ export default function ArchitectureMap3D({
     requestRenderRef.current = requestRender;
 
     const updateVisualHighlights = () => {
-      const selId = selectedRef.current;
+      const curTrace = traceRef.current;
+      const selId = curTrace ? curTrace.activeModuleId : selectedRef.current;
+      const visitedSet = new Set(curTrace?.visitedModuleIds ?? []);
       const selMod = ARCHITECTURE_MODULES.find((m) => m.id === selId);
       const depSet = new Set(selMod?.dependencies ?? []);
       const callerSet = new Set(
@@ -633,18 +738,47 @@ export default function ArchitectureMap3D({
       for (const [id, rt] of moduleMap.entries()) {
         const isSel = id === selId;
         const isHover = id === localHovered;
-        const isRelated = depSet.has(id) || callerSet.has(id);
-        rt.coreMat.emissiveIntensity = isSel ? 0.45 : isHover ? 0.3 : isRelated ? 0.2 : 0.08;
-        rt.railMat.emissiveIntensity = isSel ? 1.2 : isHover ? 0.9 : isRelated ? 0.7 : 0.38;
+        const isVisited = Boolean(curTrace && visitedSet.has(id) && !isSel);
+        const isRelated = !curTrace && (depSet.has(id) || callerSet.has(id));
+        rt.coreMat.emissiveIntensity = isSel
+          ? 0.55
+          : isVisited
+            ? 0.34
+            : isHover
+              ? 0.3
+              : isRelated
+                ? 0.2
+                : curTrace
+                  ? 0.04
+                  : 0.08;
+        rt.railMat.emissiveIntensity = isSel
+          ? 1.35
+          : isVisited
+            ? 0.95
+            : isHover
+              ? 0.9
+              : isRelated
+                ? 0.7
+                : curTrace
+                  ? 0.22
+                  : 0.38;
         const wantedTex = isSel ? rt.selectedTex : rt.normalTex;
         if (rt.billboardMat.map !== wantedTex) {
           rt.billboardMat.map = wantedTex;
           rt.billboardMat.needsUpdate = true;
         }
-        rt.billboardMat.opacity = isSel || isHover || isRelated ? 1.0 : 0.86;
+        rt.billboardMat.opacity =
+          isSel || isVisited || isHover || isRelated ? 1.0 : curTrace ? 0.55 : 0.86;
       }
 
       for (const c of conduits) {
+        if (curTrace) {
+          c.mat.color.set("#334155");
+          c.mat.emissive.set("#1E293B");
+          c.mat.emissiveIntensity = 0.03;
+          c.mat.opacity = 0.14;
+          continue;
+        }
         const activeOut = c.fromId === selId;
         const activeIn = c.toId === selId;
         if (activeOut) {
@@ -693,6 +827,7 @@ export default function ArchitectureMap3D({
 
       if (Math.abs(currentExplodeVal - lastConduitExplode) > 0.015) {
         buildConduits(currentExplodeVal);
+        buildTraceTubes(currentExplodeVal);
         lastConduitExplode = currentExplodeVal;
       }
 
@@ -727,7 +862,11 @@ export default function ArchitectureMap3D({
 
       if (keepGoing || needsRender) {
         if (isSoftwareGl) {
-          window.setTimeout(requestRender, 32);
+          if (softwareTimerId) window.clearTimeout(softwareTimerId);
+          softwareTimerId = window.setTimeout(() => {
+            softwareTimerId = 0;
+            requestRender();
+          }, 32);
         } else {
           requestRender();
         }
@@ -810,6 +949,7 @@ export default function ArchitectureMap3D({
     return () => {
       disposed = true;
       if (rafId) window.cancelAnimationFrame(rafId);
+      if (softwareTimerId) window.clearTimeout(softwareTimerId);
       resizeObserver.disconnect();
       controls.removeEventListener("start", onControlsStart);
       controls.removeEventListener("change", onControlsChange);
@@ -821,6 +961,10 @@ export default function ArchitectureMap3D({
       for (const c of conduits) {
         c.mesh.geometry.dispose();
         c.mat.dispose();
+      }
+      for (const t of traceMeshes) {
+        t.mesh.geometry.dispose();
+        t.mat.dispose();
       }
       for (const d of disposables) {
         d.dispose();
@@ -839,7 +983,9 @@ export default function ArchitectureMap3D({
 
   if (webglError) {
     return (
-      <div className="h-[540px] rounded-xl border border-slate-700/70 bg-[#0F172A] flex flex-col items-center justify-center p-6 text-center gap-4">
+      <div
+        className={`${heightClass} rounded-xl border border-slate-700/70 bg-[#0F172A] flex flex-col items-center justify-center p-6 text-center gap-4`}
+      >
         <p className="text-sm text-slate-300">{webglError}</p>
         <button
           type="button"
@@ -857,7 +1003,9 @@ export default function ArchitectureMap3D({
     : null;
 
   return (
-    <div className="relative h-[540px] w-full rounded-xl border border-slate-700/70 bg-[#0B1120] overflow-hidden select-none">
+    <div
+      className={`relative ${heightClass} w-full rounded-xl border border-slate-700/70 bg-[#0B1120] overflow-hidden select-none`}
+    >
       {/* WebGL Canvas Host */}
       <div ref={mountRef} className="w-full h-full" />
 
@@ -870,8 +1018,10 @@ export default function ArchitectureMap3D({
             <span className="tabular-nums">{hoveredMod.linesOfCode} строк</span>
             {" · клик для выбора"}
           </span>
+        ) : trace?.stepLabelRu ? (
+          <span className="text-sky-200 font-medium">{trace.stepLabelRu}</span>
         ) : (
-          <span>ЛКМ: вращение · Колесо: зум · Клик по блоку или подписи: инспектор</span>
+          <span>ЛКМ: вращение · Колесо: зум · Клик: выбор модуля</span>
         )}
       </div>
 

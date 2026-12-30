@@ -66,11 +66,14 @@ import {
   downloadBinaryFile,
   loadActiveDatasetId,
   loadSavedLibrary,
+  loadStoredLocale,
   loadStoredTheme,
   saveActiveDatasetId,
   saveLibraryToLocal,
+  saveStoredLocale,
   saveStoredTheme,
 } from "@/lib/library/storage";
+import { DEMO_STRINGS, DemoLocale } from "@/lib/library/i18n";
 import TopCommandBar from "./TopCommandBar";
 import BooksPane from "./BooksPane";
 import ReadersPane from "./ReadersPane";
@@ -111,6 +114,7 @@ export default function LibraryWorkspace() {
   const [statusOk, setStatusOk] = useState(true);
   const [statusText, setStatusText] = useState("Loading dataset...");
   const [theme, setTheme] = useState<"light" | "dark">("light");
+  const [locale, setLocale] = useState<DemoLocale>("en");
 
   // Books view state
   const [bookFilterKind, setBookFilterKind] = useState<BookFilterKind>("title");
@@ -212,11 +216,13 @@ export default function LibraryWorkspace() {
     [resetFilters, setStatus]
   );
 
-  // Hydrate theme and initial dataset on mount
+  // Hydrate theme, locale, and initial dataset on mount
   useEffect(() => {
     const initialTheme = loadStoredTheme();
     setTheme(initialTheme);
     document.documentElement.classList.toggle("dark", initialTheme === "dark");
+
+    setLocale(loadStoredLocale());
 
     const initialDataset = loadActiveDatasetId();
     void loadDataset(initialDataset, false);
@@ -312,6 +318,12 @@ export default function LibraryWorkspace() {
     setTheme(next);
     document.documentElement.classList.toggle("dark", next === "dark");
     saveStoredTheme(next);
+  }
+
+  function toggleLocale() {
+    const next: DemoLocale = locale === "en" ? "ru" : "en";
+    setLocale(next);
+    saveStoredLocale(next);
   }
 
   function applyMutation(nextLibrary: LibraryData, message?: string) {
@@ -825,6 +837,7 @@ export default function LibraryWorkspace() {
         datasetId={datasetId}
         unsaved={unsaved}
         theme={theme}
+        locale={locale}
         booksShownCount={shownBooks.length}
         readersShownCount={shownReaders.length}
         hasBookSelection={selectedBookIsbn.length > 0}
@@ -838,23 +851,30 @@ export default function LibraryWorkspace() {
           if (target === datasetId) return;
           executeOrGuard(
             { type: "switchDataset", target },
-            `Save changes to ${DATASET_LABELS[datasetId]} before switching datasets?`
+            locale === "ru"
+              ? `Сохранить изменения в наборе «${DEMO_STRINGS.ru.datasets[datasetId].label}» перед переключением?`
+              : `Save changes to ${DATASET_LABELS[datasetId]} before switching datasets?`
           );
         }}
         onResetDataset={() =>
           executeOrGuard(
             { type: "resetDataset" },
-            `Save changes before resetting ${DATASET_LABELS[datasetId]} to the original .bin files?`
+            locale === "ru"
+              ? `Сохранить изменения перед сбросом набора «${DEMO_STRINGS.ru.datasets[datasetId].label}» к исходным .bin?`
+              : `Save changes before resetting ${DATASET_LABELS[datasetId]} to the original .bin files?`
           )
         }
         onOpenImportBin={() =>
           executeOrGuard(
             { type: "importBin" },
-            "Save changes before importing external .bin files?"
+            locale === "ru"
+              ? "Сохранить изменения перед импортом внешних файлов .bin?"
+              : "Save changes before importing external .bin files?"
           )
         }
         onExportBin={handleExportBins}
         onToggleTheme={toggleTheme}
+        onToggleLocale={toggleLocale}
         onBooksShowAll={handleBooksShowAll}
         onBooksAdd={openAddBook}
         onBooksEdit={openEditBook}
@@ -876,7 +896,12 @@ export default function LibraryWorkspace() {
           books={shownBooks}
           totalCount={library.books.length}
           loading={loading}
-          datasetLabel={DATASET_LABELS[datasetId]}
+          datasetLabel={
+            locale === "ru"
+              ? DEMO_STRINGS.ru.datasets[datasetId].label
+              : DATASET_LABELS[datasetId]
+          }
+          locale={locale}
           borrowedIsbnToHolder={borrowedIsbnToHolder}
           selectedIsbn={selectedBookIsbn}
           filterKind={bookFilterKind}
@@ -917,6 +942,7 @@ export default function LibraryWorkspace() {
           totalCount={library.readers.length}
           activeLoanCount={stats.borrowedCount}
           loading={loading}
+          locale={locale}
           isbnToTitle={isbnToTitle}
           selectedCode={selectedReaderCode}
           filterKind={readerFilterKind}
@@ -959,12 +985,14 @@ export default function LibraryWorkspace() {
         unsaved={unsaved}
         statusOk={statusOk}
         statusText={statusText}
+        locale={locale}
       />
 
       <LibraryDialogs
         dialog={dialog}
         library={library}
         availableBooksForLoan={availableBooksForLoan}
+        locale={locale}
         onClose={() => setDialog({ type: "none" })}
         onSubmitBook={handleSubmitBook}
         onSubmitReader={handleSubmitReader}

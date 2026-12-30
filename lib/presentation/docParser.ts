@@ -172,7 +172,31 @@ function sliceSection(text: string, heading: string, nextHeadingPrefix?: RegExp)
   return (next >= 0 ? after.slice(0, next) : after).trim();
 }
 
-function parseDefence(): DefenceMaterial {
+function resolveCodeRefs(tokens: string[], functions: ParsedFunction[]): string[] {
+  const exactSet = new Set(functions.map((f) => f.name));
+  const baseToFull = new Map<string, string>();
+  for (const f of functions) {
+    if (!baseToFull.has(f.baseName)) {
+      baseToFull.set(f.baseName, f.name);
+    }
+  }
+
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (const rawTok of tokens) {
+    const clean = rawTok.replace(/\(\)$/, "").trim();
+    const resolved = exactSet.has(clean)
+      ? clean
+      : baseToFull.get(clean) ?? null;
+    if (resolved && !seen.has(resolved)) {
+      seen.add(resolved);
+      out.push(resolved);
+    }
+  }
+  return out;
+}
+
+function parseDefence(functions: ParsedFunction[]): DefenceMaterial {
   const raw = fs.readFileSync(DEFENCE_PATH, "utf8").replace(/\r\n/g, "\n");
 
   // 1. Parse 15 live demo steps from ### 6.2. Порядок показа (4-column markdown table)
@@ -188,9 +212,9 @@ function parseDefence(): DefenceMaterial {
       .map((c) => c.trim());
     if (cols.length >= 4 && /^\d+$/.test(cols[0])) {
       const num = Number.parseInt(cols[0], 10);
-      const actionClean = cols[1].replace(/`/g, "");
-      const expectedClean = cols[2].replace(/`/g, "");
-      const refs = extractBacktickTokens(cols[3]);
+      const actionClean = cols[1];
+      const expectedClean = cols[2];
+      const refs = resolveCodeRefs(extractBacktickTokens(cols[3]), functions);
       demoSteps.push({
         number: num,
         titleRu: actionClean,
@@ -214,25 +238,25 @@ function parseDefence(): DefenceMaterial {
       .map((c) => c.trim());
     if (cols.length >= 2) {
       const inputTokens = extractBacktickTokens(cols[0]);
-      const scenarioClean = cols[0].replace(/`/g, "");
+      const scenarioClean = cols[0];
       const expectedClean = cols[1].replace(/^"|"$/g, "");
       invalidCases.push({
         scenarioRu: scenarioClean,
         inputExample: inputTokens.join(" / ") || scenarioClean,
         expectedError: expectedClean,
         checkedBy: cols[0].includes("ISBN")
-          ? "validateIsbn"
+          ? "libraryCheckIsbn / isValidIsbn13"
           : cols[0].includes("год")
-            ? "parseYear / validateBook"
+            ? "parseIntText / validateBookFields"
             : cols[0].includes("цена")
-              ? "parsePriceCents / validateBook"
+              ? "parsePrice / validateBookFields"
               : cols[0].includes("выдача")
-                ? "validateReader"
+                ? "validateReaderFields / validateReaderLoan"
                 : cols[0].includes("Удалить")
                   ? "libraryDeleteBook / bookHolder"
                   : cols[0].includes("Delete by")
                     ? "libraryDeleteBooksBy"
-                    : "validateReader",
+                    : "validateReaderFields",
       });
     }
   }
@@ -269,7 +293,7 @@ function parseDefence(): DefenceMaterial {
         categoryTitleRu: cat.titleRu,
         questionRu,
         answerRu,
-        codeRefs: extractBacktickTokens(answerRu).slice(0, 6),
+        codeRefs: resolveCodeRefs(extractBacktickTokens(answerRu), functions).slice(0, 6),
       });
     }
   }
@@ -309,7 +333,7 @@ export function getPresentationPayload(): PresentationPayload {
   }
 
   const { functions, fileSummaries } = parseManpage();
-  const defence = parseDefence();
+  const defence = parseDefence(functions);
 
   cachedPayload = {
     functions,

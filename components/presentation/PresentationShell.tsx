@@ -11,6 +11,7 @@ import {
   LayoutGrid,
   NotebookPen,
   Presentation,
+  Search,
 } from "lucide-react";
 import { SLIDE_DEFINITIONS } from "@/lib/presentation/architectureData";
 import { PresentationPayload } from "@/lib/presentation/types";
@@ -22,6 +23,7 @@ import AlgorithmLab from "./AlgorithmLab";
 import WalJournalSimulator from "./WalJournalSimulator";
 import FunctionExplorer from "./FunctionExplorer";
 import DefencePlaybook from "./DefencePlaybook";
+import CommandPalette from "./CommandPalette";
 
 interface PresentationShellProps {
   payload: PresentationPayload;
@@ -31,7 +33,9 @@ export default function PresentationShell({ payload }: PresentationShellProps) {
   const [slideIdx, setSlideIdx] = useState<number>(0);
   const [viewMode, setViewMode] = useState<"slides" | "atlas">("slides");
   const [notesOpen, setNotesOpen] = useState<boolean>(false);
+  const [paletteOpen, setPaletteOpen] = useState<boolean>(false);
   const [requestedFunction, setRequestedFunction] = useState<string | null>(null);
+  const [requestedScenarioId, setRequestedScenarioId] = useState<string | null>(null);
 
   const currentSlide = SLIDE_DEFINITIONS[slideIdx] ?? SLIDE_DEFINITIONS[0];
 
@@ -47,8 +51,27 @@ export default function PresentationShell({ payload }: PresentationShellProps) {
     setSlideIdx(8);
   }, []);
 
+  const handleJumpToScenario = useCallback((scenarioId: string) => {
+    setRequestedScenarioId(scenarioId);
+    setViewMode("slides");
+    setSlideIdx(3);
+  }, []);
+
+  // Global Ctrl+K / Cmd+K quick-jump palette shortcut
   useEffect(() => {
-    if (viewMode !== "slides") return;
+    const onGlobalKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setPaletteOpen((v) => !v);
+      }
+    };
+    window.addEventListener("keydown", onGlobalKey);
+    return () => window.removeEventListener("keydown", onGlobalKey);
+  }, []);
+
+  // ArrowLeft / ArrowRight slide navigation (paused while palette is open)
+  useEffect(() => {
+    if (viewMode !== "slides" || paletteOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.altKey || e.ctrlKey || e.metaKey) return;
       const target = e.target as HTMLElement | null;
@@ -71,19 +94,20 @@ export default function PresentationShell({ payload }: PresentationShellProps) {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [viewMode]);
+  }, [viewMode, paletteOpen]);
 
   const topNavActive = (group: "slides" | "map" | "algorithms" | "functions") => {
     if (group === "map") return slideIdx === 1 || slideIdx === 3;
-    if (group === "algorithms") return slideIdx === 4 || slideIdx === 5 || slideIdx === 6 || slideIdx === 7;
+    if (group === "algorithms")
+      return slideIdx === 4 || slideIdx === 5 || slideIdx === 6 || slideIdx === 7;
     if (group === "functions") return slideIdx === 8;
     return slideIdx === 0 || slideIdx === 2 || slideIdx === 9;
   };
 
   return (
-    <div className="min-h-screen flex flex-col blueprint-grid text-slate-100">
+    <div className="min-h-screen flex flex-col blueprint-grid text-slate-100 print:bg-white print:text-black">
       {/* Strict 3-Zone Top Bar (Single Row) */}
-      <header className="sticky top-0 z-30 h-14 border-b border-slate-800/90 bg-[#0B1120]/95 px-3 sm:px-6 flex items-center justify-between gap-2 sm:gap-4">
+      <header className="sticky top-0 z-30 h-14 border-b border-slate-800/90 bg-[#0B1120]/95 px-3 sm:px-6 flex items-center justify-between gap-2 sm:gap-4 print:hidden">
         {/* Zone 1: Brand wordmark */}
         <button
           type="button"
@@ -95,7 +119,10 @@ export default function PresentationShell({ payload }: PresentationShellProps) {
         </button>
 
         {/* Zone 2: 4 single-line top navigation items */}
-        <nav aria-label="Разделы презентации" className="hidden lg:flex items-center gap-1.5 shrink-0">
+        <nav
+          aria-label="Разделы презентации"
+          className="hidden lg:flex items-center gap-1.5 shrink-0"
+        >
           {[
             { label: "Слайды", group: "slides" as const, targetSlide: 0 },
             { label: "3D/2D Карта", group: "map" as const, targetSlide: 1 },
@@ -137,7 +164,7 @@ export default function PresentationShell({ payload }: PresentationShellProps) {
       </header>
 
       {/* Secondary Deck / Atlas Ribbon */}
-      <div className="border-b border-slate-800/80 bg-[#0F172A] px-4 sm:px-6 py-2">
+      <div className="border-b border-slate-800/80 bg-[#0F172A] px-4 sm:px-6 py-2 print:hidden">
         <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
           {/* Mode toggle: Слайды vs Атлас */}
           <div className="flex items-center gap-1.5">
@@ -163,7 +190,7 @@ export default function PresentationShell({ payload }: PresentationShellProps) {
               }`}
             >
               <LayoutGrid className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Атлас (все разделы)</span>
+              <span>Атлас</span>
             </button>
           </div>
 
@@ -193,24 +220,41 @@ export default function PresentationShell({ payload }: PresentationShellProps) {
             })}
           </div>
 
-          {/* Speaker Notes toggle */}
-          <button
-            type="button"
-            onClick={() => setNotesOpen((v) => !v)}
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-medium transition-colors cursor-pointer ${
-              notesOpen
-                ? "bg-amber-500/20 text-amber-200 border border-amber-400/50"
-                : "text-slate-400 hover:text-slate-200"
-            }`}
-          >
-            <NotebookPen className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Заметки докладчика</span>
-          </button>
+          {/* Right secondary tools: Ctrl+K Quick Jump + Speaker Notes */}
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setPaletteOpen(true)}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded border border-slate-700/80 bg-[#0B1120] text-xs font-medium text-slate-300 hover:border-sky-400 hover:text-white transition-colors cursor-pointer"
+              title="Быстрый переход к любой из 162 функций, слайдов или сценариев"
+            >
+              <Search className="w-3.5 h-3.5 text-sky-400" aria-hidden="true" />
+              <span>Поиск</span>
+              <span className="font-mono text-[10px] text-slate-500 hidden sm:inline">
+                Ctrl+K
+              </span>
+            </button>
+
+            {viewMode === "slides" && (
+              <button
+                type="button"
+                onClick={() => setNotesOpen((v) => !v)}
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-medium transition-colors cursor-pointer ${
+                  notesOpen
+                    ? "bg-amber-500/20 text-amber-200 border border-amber-400/50"
+                    : "text-slate-400 hover:text-slate-200"
+                }`}
+              >
+                <NotebookPen className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Заметки</span>
+              </button>
+            )}
+          </div>
         </div>
       </div>
 
       {/* Main Content Stage */}
-      <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 py-6">
+      <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 py-6 print:p-0 print:max-w-none">
         {viewMode === "atlas" ? (
           /* Atlas Overview Grid: jump straight to any module on examiner question */
           <div className="space-y-4">
@@ -253,9 +297,33 @@ export default function PresentationShell({ payload }: PresentationShellProps) {
         ) : (
           /* Active Slide View */
           <div className="space-y-5">
-            {/* Slide Heading + Prev/Next controls */}
-            {slideIdx > 0 && (
-              <div className="flex flex-wrap items-end justify-between gap-4">
+            {/* Consistent Slide Heading / Prev-Next Bar across ALL 10 slides (including Slide 1) */}
+            {slideIdx === 0 ? (
+              <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
+                <div className="text-xs font-mono text-sky-400 tabular-nums">
+                  Слайд 1 из {SLIDE_DEFINITIONS.length} · Титульный обзор проекта
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    disabled
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#111C33] border border-slate-700 text-xs font-medium text-slate-200 opacity-40 cursor-not-allowed"
+                  >
+                    <ChevronLeft className="w-4 h-4" aria-hidden="true" />
+                    <span>Назад</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => goToSlide(1)}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-sky-500 text-slate-950 text-xs font-semibold hover:bg-sky-400 transition-colors cursor-pointer"
+                  >
+                    <span>Далее: 3D/2D Архитектура</span>
+                    <ChevronRight className="w-4 h-4" aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="flex flex-wrap items-end justify-between gap-4 print:hidden">
                 <div className="space-y-1 max-w-3xl">
                   <div className="text-xs font-mono text-sky-400 tabular-nums">
                     Слайд {currentSlide.number} из {SLIDE_DEFINITIONS.length}
@@ -302,7 +370,7 @@ export default function PresentationShell({ payload }: PresentationShellProps) {
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -6 }}
                   transition={{ duration: 0.16 }}
-                  className="rounded-xl border border-amber-500/40 bg-amber-950/20 p-4 space-y-2"
+                  className="rounded-xl border border-amber-500/40 bg-amber-950/20 p-4 space-y-2 print:hidden"
                 >
                   <div className="flex items-center gap-2 text-xs font-semibold text-amber-300">
                     <BookOpen className="w-4 h-4" aria-hidden="true" />
@@ -341,7 +409,11 @@ export default function PresentationShell({ payload }: PresentationShellProps) {
               )}
               {slideIdx === 2 && <MemoryBinaryBlueprint />}
               {slideIdx === 3 && (
-                <CallFlowExplorer onInspectFunction={handleInspectFunction} />
+                <CallFlowExplorer
+                  onInspectFunction={handleInspectFunction}
+                  requestedScenarioId={requestedScenarioId}
+                  onClearRequestedScenario={() => setRequestedScenarioId(null)}
+                />
               )}
               {slideIdx === 4 && (
                 <AlgorithmLab
@@ -377,6 +449,7 @@ export default function PresentationShell({ payload }: PresentationShellProps) {
               {slideIdx === 9 && (
                 <DefencePlaybook
                   defence={payload.defence}
+                  stats={payload.stats}
                   onInspectFunction={handleInspectFunction}
                 />
               )}
@@ -386,18 +459,29 @@ export default function PresentationShell({ payload }: PresentationShellProps) {
       </main>
 
       {/* Subtle Footer with Slide Keyboard Hint */}
-      <footer className="border-t border-slate-800/80 bg-[#0B1120] px-4 sm:px-6 py-2.5 text-xs text-slate-400">
+      <footer className="border-t border-slate-800/80 bg-[#0B1120] px-4 sm:px-6 py-2.5 text-xs text-slate-400 print:hidden">
         <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
           <span>
-            Источники: <span className="font-mono text-slate-300">Project-1/MANPAGE_RU.md</span> ·{" "}
+            Источники:{" "}
+            <span className="font-mono text-slate-300">Project-1/MANPAGE_RU.md</span> ·{" "}
             <span className="font-mono text-slate-300">DEFENCE_RU.md</span> ·{" "}
-            <span className="font-mono text-slate-300">src/core & src/gui</span>
+            <span className="font-mono text-slate-300">src/core &amp; src/gui</span>
           </span>
           <span className="font-mono text-[11px] text-slate-500">
-            Клавиши ← / → переключают слайды · Слайд {currentSlide.number}/{SLIDE_DEFINITIONS.length}
+            ← / → слайды · Ctrl+K быстрый поиск · Слайд {currentSlide.number}/{SLIDE_DEFINITIONS.length}
           </span>
         </div>
       </footer>
+
+      {/* Global Ctrl+K Quick-Jump Palette */}
+      <CommandPalette
+        open={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+        functions={payload.functions}
+        onJumpToSlide={goToSlide}
+        onJumpToFunction={handleInspectFunction}
+        onJumpToScenario={handleJumpToScenario}
+      />
     </div>
   );
 }

@@ -237,7 +237,7 @@ export const ARCHITECTURE_MODULES: ArchitectureModule[] = [
     linesOfCode: 178,
     functionCount: 17,
     roleRu:
-      "44 компактные функции: containsFolded (ASCII-свёртка без std::tolower UB), parsePriceCents (целочисленный разбор без float), parseDate (високосные годы и дни месяца), validateIsbn, validateReaderCode.",
+      "17 компактных функций: containsFolded/compareFolded (ASCII-свёртка без std::tolower UB), parsePrice (целочисленный разбор в центах без float), parseIntText, parseDate/isValidDate (високосные годы и дни месяца), formatPrice и formatDate.",
     highlightsRu: [
       "Ни одной операции с float/double при разборе цен: только целые центы",
       "Отбрасывает ведущие/хвостовые пробелы и проверяет переполнение буфера",
@@ -867,7 +867,7 @@ export const CALL_FLOW_SCENARIOS: CallFlowScenario[] = [
         lineHint: "guiMain.cpp",
         layer: "gui",
         titleRu: "Завершение транзакции и снятие флага unsaved",
-        detailRu: "После успешной замены обоих .bin удаляет library.journal; librarySave сбрасывает флаг unsaved.",
+        detailRu: "После успешной замены обоих .bin функция librarySave удаляет library.journal; затем saveFiles в guiMain.cpp сбрасывает флаг unsaved и обновляет статусную строку.",
         dataStateRu: "Диск и память полностью синхронизированы, транзакция закрыта.",
       },
     ],

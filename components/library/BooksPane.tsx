@@ -20,11 +20,13 @@ import {
   GENRE_NAMES,
 } from "@/lib/library/types";
 import { formatPrice } from "@/lib/library/textUtils";
+import { DEMO_STRINGS, DemoLocale } from "@/lib/library/i18n";
 
 const ROW_HEIGHT = 38;
 const OVERSCAN = 10;
 
 export interface BooksPaneProps {
+  locale: DemoLocale;
   books: Book[];
   totalCount: number;
   loading: boolean;
@@ -52,14 +54,10 @@ export interface BooksPaneProps {
   onDeleteBy: (key: BookDeleteKey) => void;
 }
 
-const DELETE_BY_OPTIONS: { key: BookDeleteKey; label: string }[] = [
-  { key: "isbn", label: "By ISBN" },
-  { key: "title", label: "By title" },
-  { key: "year", label: "By year range" },
-  { key: "price", label: "By price range" },
-];
+const DELETE_BY_KEYS: BookDeleteKey[] = ["isbn", "title", "year", "price"];
 
 export default function BooksPane(props: BooksPaneProps) {
+  const t = DEMO_STRINGS[props.locale];
   const scrollRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const [scrollTop, setScrollTop] = useState(0);
@@ -92,7 +90,19 @@ export default function BooksPane(props: BooksPaneProps) {
     : props.query.length > 0;
 
   const totalHeight = props.books.length * ROW_HEIGHT;
-  const startIndex = Math.max(0, Math.floor(scrollTop / ROW_HEIGHT) - OVERSCAN);
+  const maxScrollTop = Math.max(0, totalHeight - viewportHeight);
+  const effectiveScrollTop = Math.min(scrollTop, maxScrollTop);
+
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    if (el.scrollTop > maxScrollTop) {
+      el.scrollTop = maxScrollTop;
+      setScrollTop(maxScrollTop);
+    }
+  }, [maxScrollTop]);
+
+  const startIndex = Math.max(0, Math.floor(effectiveScrollTop / ROW_HEIGHT) - OVERSCAN);
   const visibleCount = Math.ceil(viewportHeight / ROW_HEIGHT) + OVERSCAN * 2;
   const endIndex = Math.min(props.books.length, startIndex + visibleCount);
   const visibleRows = props.books.slice(startIndex, endIndex);
@@ -110,6 +120,24 @@ export default function BooksPane(props: BooksPaneProps) {
     );
   }
 
+  function ensureRowVisible(rowIndex: number) {
+    const el = scrollRef.current;
+    if (!el) return;
+    const headerH = 36;
+    const rowTop = rowIndex * ROW_HEIGHT;
+    const rowBottom = rowTop + ROW_HEIGHT;
+    const viewTop = el.scrollTop;
+    const viewBottom = el.scrollTop + Math.max(ROW_HEIGHT, el.clientHeight - headerH);
+    if (rowTop < viewTop) {
+      el.scrollTop = rowTop;
+      setScrollTop(rowTop);
+    } else if (rowBottom > viewBottom) {
+      const nextTop = Math.max(0, rowBottom - (el.clientHeight - headerH));
+      el.scrollTop = nextTop;
+      setScrollTop(nextTop);
+    }
+  }
+
   function handleTableKeyDown(e: React.KeyboardEvent<HTMLDivElement>) {
     if (props.books.length === 0) return;
     const currentIndex = props.books.findIndex((b) => b.isbn === props.selectedIsbn);
@@ -117,10 +145,12 @@ export default function BooksPane(props: BooksPaneProps) {
       e.preventDefault();
       const next = Math.min(props.books.length - 1, currentIndex + 1);
       props.onSelect(props.books[next].isbn);
+      ensureRowVisible(next);
     } else if (e.key === "ArrowUp") {
       e.preventDefault();
       const prev = Math.max(0, currentIndex <= 0 ? 0 : currentIndex - 1);
       props.onSelect(props.books[prev].isbn);
+      ensureRowVisible(prev);
     } else if (e.key === "Enter" && currentIndex !== -1) {
       e.preventDefault();
       props.onEdit();
@@ -129,7 +159,7 @@ export default function BooksPane(props: BooksPaneProps) {
 
   return (
     <section
-      aria-label="Books"
+      aria-label={t.booksPane.heading}
       className="flex flex-col min-h-0 h-full rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden"
     >
       {/* Pane header */}
@@ -139,12 +169,10 @@ export default function BooksPane(props: BooksPaneProps) {
             className="text-base font-semibold text-slate-900 dark:text-slate-50 tracking-tight"
             style={{ fontFamily: "var(--font-display)" }}
           >
-            Books
+            {t.booksPane.heading}
           </h2>
           <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums whitespace-nowrap">
-            <span>
-              Showing {props.books.length} of {props.totalCount}
-            </span>
+            <span>{t.booksPane.showingOf(props.books.length, props.totalCount)}</span>
             <span aria-hidden="true">·</span>
             <span className="font-sans">{props.datasetLabel}</span>
           </div>
@@ -158,7 +186,7 @@ export default function BooksPane(props: BooksPaneProps) {
             className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md bg-blue-600 text-white hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-600 transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
           >
             <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Add</span>
+            <span>{t.common.add}</span>
           </button>
 
           <button
@@ -168,7 +196,7 @@ export default function BooksPane(props: BooksPaneProps) {
             className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 disabled:pointer-events-none transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
           >
             <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Edit</span>
+            <span>{t.common.edit}</span>
           </button>
 
           <button
@@ -178,7 +206,7 @@ export default function BooksPane(props: BooksPaneProps) {
             className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-red-50 hover:text-red-700 hover:border-red-200 dark:hover:bg-red-950/50 dark:hover:text-red-300 dark:hover:border-red-900 disabled:opacity-40 disabled:pointer-events-none transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
           >
             <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Delete</span>
+            <span>{t.common.delete}</span>
           </button>
 
           <button
@@ -187,7 +215,7 @@ export default function BooksPane(props: BooksPaneProps) {
             disabled={props.books.length === 0}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-red-50 hover:text-red-700 hover:border-red-200 dark:hover:bg-red-950/50 dark:hover:text-red-300 dark:hover:border-red-900 disabled:opacity-40 disabled:pointer-events-none transition-colors whitespace-nowrap shrink-0 font-mono tabular-nums cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
           >
-            <span className="font-sans">Shown</span>
+            <span className="font-sans">{t.common.shown}</span>
             <span>({props.books.length})</span>
           </button>
 
@@ -198,26 +226,26 @@ export default function BooksPane(props: BooksPaneProps) {
               aria-expanded={deleteMenuOpen}
               className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-md border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
             >
-              <span>Delete by</span>
+              <span>{t.common.deleteBy}</span>
               <ChevronDown className="w-3.5 h-3.5 opacity-60" aria-hidden="true" />
             </button>
             {deleteMenuOpen && (
               <div
                 role="menu"
-                className="absolute left-0 mt-1 w-44 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 py-1 shadow-lg z-30"
+                className="absolute left-0 mt-1 w-48 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 py-1 shadow-lg z-30"
               >
-                {DELETE_BY_OPTIONS.map((opt) => (
+                {DELETE_BY_KEYS.map((key) => (
                   <button
-                    key={opt.key}
+                    key={key}
                     type="button"
                     role="menuitem"
                     onClick={() => {
                       setDeleteMenuOpen(false);
-                      props.onDeleteBy(opt.key);
+                      props.onDeleteBy(key);
                     }}
                     className="w-full px-3 py-1.5 text-left text-xs text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
                   >
-                    {opt.label}
+                    {t.bookDeleteBy[key]}
                   </button>
                 ))}
               </div>
@@ -230,7 +258,7 @@ export default function BooksPane(props: BooksPaneProps) {
               onClick={props.onShowAll}
               className="ml-auto inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-blue-600 dark:text-blue-400 hover:underline whitespace-nowrap shrink-0 cursor-pointer"
             >
-              Show all
+              {t.common.showAll}
             </button>
           )}
         </div>
@@ -238,14 +266,14 @@ export default function BooksPane(props: BooksPaneProps) {
         {/* Live filter row */}
         <div className="flex items-center gap-2">
           <select
-            aria-label="Filter books by"
+            aria-label={t.booksPane.heading}
             value={props.filterKind}
             onChange={(e) => props.onFilterKindChange(e.target.value as BookFilterKind)}
             className="h-8 w-28 shrink-0 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 px-2 text-xs font-medium text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-600"
           >
-            <option value="title">Title</option>
-            <option value="year">Year</option>
-            <option value="price">Price</option>
+            <option value="title">{t.booksPane.filterByTitle}</option>
+            <option value="year">{t.booksPane.filterByYear}</option>
+            <option value="price">{t.booksPane.filterByPrice}</option>
           </select>
 
           {isRange ? (
@@ -254,16 +282,32 @@ export default function BooksPane(props: BooksPaneProps) {
                 type="text"
                 value={props.boundA}
                 onChange={(e) => props.onBoundAChange(e.target.value)}
-                placeholder={props.filterKind === "year" ? "From year" : "From EUR"}
-                aria-label={props.filterKind === "year" ? "Year from" : "Price from"}
+                placeholder={
+                  props.filterKind === "year"
+                    ? t.booksPane.placeholderYearFrom
+                    : t.booksPane.placeholderPriceFrom
+                }
+                aria-label={
+                  props.filterKind === "year"
+                    ? t.booksPane.placeholderYearFrom
+                    : t.booksPane.placeholderPriceFrom
+                }
                 className="h-8 w-full min-w-0 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-2.5 text-xs font-mono tabular-nums text-slate-900 dark:text-slate-100 placeholder:font-sans placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600"
               />
               <input
                 type="text"
                 value={props.boundB}
                 onChange={(e) => props.onBoundBChange(e.target.value)}
-                placeholder={props.filterKind === "year" ? "To year" : "To EUR"}
-                aria-label={props.filterKind === "year" ? "Year to" : "Price to"}
+                placeholder={
+                  props.filterKind === "year"
+                    ? t.booksPane.placeholderYearTo
+                    : t.booksPane.placeholderPriceTo
+                }
+                aria-label={
+                  props.filterKind === "year"
+                    ? t.booksPane.placeholderYearTo
+                    : t.booksPane.placeholderPriceTo
+                }
                 className="h-8 w-full min-w-0 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-2.5 text-xs font-mono tabular-nums text-slate-900 dark:text-slate-100 placeholder:font-sans placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600"
               />
             </div>
@@ -277,15 +321,15 @@ export default function BooksPane(props: BooksPaneProps) {
                 type="text"
                 value={props.query}
                 onChange={(e) => props.onQueryChange(e.target.value)}
-                placeholder="Type to filter by title"
-                aria-label="Filter books by title"
+                placeholder={t.booksPane.placeholderTitle}
+                aria-label={t.booksPane.placeholderTitle}
                 className="h-8 w-full rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 pl-8 pr-7 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600"
               />
               {props.query.length > 0 && (
                 <button
                   type="button"
                   onClick={() => props.onQueryChange("")}
-                  aria-label="Clear title filter"
+                  aria-label={t.common.showAll}
                   className="absolute right-1.5 top-1/2 -translate-y-1/2 p-0.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
                 >
                   <X className="w-3.5 h-3.5" />
@@ -323,12 +367,14 @@ export default function BooksPane(props: BooksPaneProps) {
         ) : props.books.length === 0 ? (
           <div className="h-full min-h-[220px] flex flex-col items-center justify-center px-6 py-10 text-center">
             <p className="text-sm font-medium text-slate-700 dark:text-slate-200">
-              {props.totalCount === 0 ? "No books yet." : "No books match the filter."}
+              {props.totalCount === 0
+                ? t.booksPane.emptyCatalogTitle
+                : t.booksPane.emptyFilterTitle}
             </p>
             <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 max-w-xs">
               {props.totalCount === 0
-                ? "Add a book record or switch datasets to populate the library catalog."
-                : "Adjust your filter criteria or clear the filter to view all stored books."}
+                ? t.booksPane.emptyCatalogBody
+                : t.booksPane.emptyFilterBody}
             </p>
             {props.totalCount === 0 ? (
               <button
@@ -337,7 +383,7 @@ export default function BooksPane(props: BooksPaneProps) {
                 className="mt-4 inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium rounded-md bg-blue-600 text-white hover:bg-blue-700 transition-colors cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
-                Add first book
+                {t.booksPane.addFirst}
               </button>
             ) : (
               <button
@@ -345,7 +391,7 @@ export default function BooksPane(props: BooksPaneProps) {
                 onClick={props.onShowAll}
                 className="mt-4 inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium rounded-md border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
               >
-                Show all books
+                {t.booksPane.showAllBooks}
               </button>
             )}
           </div>
@@ -353,14 +399,16 @@ export default function BooksPane(props: BooksPaneProps) {
           <table className="w-full min-w-[600px] border-collapse text-left text-[13px]">
             <thead className="sticky top-0 z-10 bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 text-xs font-medium text-slate-500 dark:text-slate-400">
               <tr className="h-9">
-                <th className="px-3 w-[132px] font-medium whitespace-nowrap">ISBN</th>
+                <th className="px-3 w-[132px] font-medium whitespace-nowrap">
+                  {t.booksPane.colIsbn}
+                </th>
                 <th className="px-3 font-medium whitespace-nowrap">
                   <button
                     type="button"
                     onClick={() => props.onSort("title")}
                     className="inline-flex items-center gap-1 hover:text-slate-900 dark:hover:text-slate-100 cursor-pointer"
                   >
-                    <span>Title</span>
+                    <span>{t.booksPane.colTitle}</span>
                     {renderSortIcon("title")}
                   </button>
                 </th>
@@ -370,7 +418,7 @@ export default function BooksPane(props: BooksPaneProps) {
                     onClick={() => props.onSort("year")}
                     className="inline-flex items-center justify-end gap-1 ml-auto hover:text-slate-900 dark:hover:text-slate-100 cursor-pointer"
                   >
-                    <span>Year</span>
+                    <span>{t.booksPane.colYear}</span>
                     {renderSortIcon("year")}
                   </button>
                 </th>
@@ -380,11 +428,13 @@ export default function BooksPane(props: BooksPaneProps) {
                     onClick={() => props.onSort("price")}
                     className="inline-flex items-center justify-end gap-1 ml-auto hover:text-slate-900 dark:hover:text-slate-100 cursor-pointer"
                   >
-                    <span>Price</span>
+                    <span>{t.booksPane.colPrice}</span>
                     {renderSortIcon("price")}
                   </button>
                 </th>
-                <th className="px-3 w-[144px] font-medium whitespace-nowrap">Genre</th>
+                <th className="px-3 w-[144px] font-medium whitespace-nowrap">
+                  {t.booksPane.colGenre}
+                </th>
               </tr>
             </thead>
             <tbody style={{ height: totalHeight }}>
@@ -404,7 +454,7 @@ export default function BooksPane(props: BooksPaneProps) {
                       props.onSelect(book.isbn);
                       props.onEdit();
                     }}
-                    title={holder ? `Currently borrowed by ${holder}` : undefined}
+                    title={holder ? t.common.currentlyBorrowedBy(holder) : undefined}
                     className={`h-[38px] border-b border-slate-100 dark:border-slate-800/70 cursor-pointer transition-colors ${
                       selected
                         ? "bg-blue-50 text-slate-950 dark:bg-blue-950/60 dark:text-white"
@@ -421,7 +471,7 @@ export default function BooksPane(props: BooksPaneProps) {
                         </span>
                         {holder && (
                           <span className="shrink-0 text-[11px] font-medium text-amber-700 dark:text-amber-400">
-                            · On loan
+                            {t.common.onLoan}
                           </span>
                         )}
                       </div>

@@ -52,7 +52,7 @@ const CRASH_POINTS: CrashPoint[] = [
   {
     step: 3,
     labelRu: "Пишется books.bin.tmp (переименование не случилось)",
-    actionCpp: "saveRecords(books) пишет .tmp",
+    actionCpp: "writeTable(books) пишет .tmp",
     booksBin: "old",
     readersBin: "old",
     tmpFiles: "books.bin.tmp",
@@ -92,14 +92,14 @@ const CRASH_POINTS: CrashPoint[] = [
   {
     step: 6,
     labelRu: "Нормальное завершение транзакции",
-    actionCpp: "removeJournal() выполнен · unsaved = false",
+    actionCpp: "std::remove(library.journal) · unsaved = false",
     booksBin: "new",
     readersBin: "new",
     tmpFiles: "нет",
     journalState: "removed",
     replacedCount: 2,
     recoveryRu:
-      "library.journal отсутствует: обычный быстрый запуск: loadRecords() читает books.bin и readers.bin и проверяет инварианты в validateLoadedData().",
+      "library.journal отсутствует — обычный быстрый запуск: readTable() читает books.bin и readers.bin, а checkLoaded() проверяет целостность ссылок и инварианты.",
     discardRu: "Несохранённых изменений нет.",
   },
 ];
@@ -237,7 +237,7 @@ export default function WalJournalSimulator({
             Почему journalCrc32() считает сумму по частям без обнуления поля crc32?
           </h4>
           <div className="flex flex-wrap gap-2">
-            {["journalCrc32", "writeJournal", "recoverJournal", "libraryDropSave"].map((fn) => (
+            {["journalCrc32", "writeJournal", "writeTable", "recoverJournal", "checkLoaded", "libraryDropSave"].map((fn) => (
               <button
                 key={fn}
                 type="button"

@@ -118,15 +118,17 @@ export interface DefenceMaterial {
   rehearsalCards: RehearsalCard[];
 }
 
+export interface PresentationStats {
+  totalFiles: number;
+  totalLinesOfCode: number;
+  totalFunctionsInManpage: number;
+  cppFunctionDefs: number;
+  libraryMemoryBytes: number;
+}
+
 export interface PresentationPayload {
   functions: ParsedFunction[];
   fileSummaries: FileSummaryDoc[];
   defence: DefenceMaterial;
-  stats: {
-    totalFiles: number;
-    totalLinesOfCode: number;
-    totalFunctionsInManpage: number;
-    cppFunctionDefs: number;
-    libraryMemoryBytes: number;
-  };
+  stats: PresentationStats;
 }

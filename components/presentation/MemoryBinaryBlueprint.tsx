@@ -208,8 +208,8 @@ export default function MemoryBinaryBlueprint() {
             <span>Цены в целых центах (int32_t)</span>
           </div>
           <p className="text-xs text-slate-300 leading-relaxed">
-            Вместо float/double (где 0.1 + 0.2 != 0.3) используется priceCents [0..999 999].
-            Даже 1000 книг по 9 999.99 EUR дают 999 999 000 центов: меньше половины INT32_MAX.
+            Вместо <span className="font-mono text-slate-100">float/double</span> (где 0.1 + 0.2 ≠ 0.3) используется <span className="font-mono text-slate-100">priceCents</span> [0..999 999].
+            Даже 1000 книг по 9 999.99 EUR дают 999 999 000 центов — меньше половины <span className="font-mono text-slate-100">INT32_MAX</span>.
           </p>
         </div>
 
@@ -219,7 +219,7 @@ export default function MemoryBinaryBlueprint() {
             <span>Единый источник истины о выдаче</span>
           </div>
           <p className="text-xs text-slate-300 leading-relaxed">
-            В Book нет флага isBorrowed. Выдача хранится только в Reader.loan.bookIsbn -
+            В <span className="font-mono text-slate-100">Book</span> нет флага <span className="font-mono text-slate-100">isBorrowed</span>. Выдача хранится только в <span className="font-mono text-slate-100">Reader.loan.bookIsbn</span> —
             исключён класс багов с рассинхронизацией двух таблиц; статус вычисляется за O(readers).
           </p>
         </div>
@@ -230,8 +230,8 @@ export default function MemoryBinaryBlueprint() {
             <span>Явные pad[2] и CURRENT_YEAR = 2026</span>
           </div>
           <p className="text-xs text-slate-300 leading-relaxed">
-            Поля pad[2] обнуляются явно, поэтому бинарные файлы детерминированы байт-в-байт.
-            Фиксированный CURRENT_YEAR = 2026 делает валидацию и тесты независимыми от часов ОС.
+            Поля <span className="font-mono text-slate-100">pad[2]</span> обнуляются явно, поэтому бинарные файлы детерминированы байт-в-байт.
+            Фиксированный <span className="font-mono text-slate-100">CURRENT_YEAR = 2026</span> делает валидацию и тесты независимыми от часов ОС.
           </p>
         </div>
       </div>

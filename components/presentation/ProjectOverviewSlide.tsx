@@ -176,7 +176,7 @@ export default function ProjectOverviewSlide({
             <li className="flex items-start gap-2">
               <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" aria-hidden="true" />
               <span>
-                <strong className="text-slate-100">3 компилятора без предупреждений:</strong> MSVC 14.52 (`/W4`), MinGW GCC 16.2 (`-Wall -Wextra -Wpedantic`), Linux GCC 15.2.
+                <strong className="text-slate-100">3 компилятора без предупреждений:</strong> MSVC 14.52 (<span className="font-mono text-slate-100">/W4</span>), MinGW GCC 16.2 (<span className="font-mono text-slate-100">-Wall -Wextra -Wpedantic</span>), Linux GCC 15.2.
               </span>
             </li>
             <li className="flex items-start gap-2">

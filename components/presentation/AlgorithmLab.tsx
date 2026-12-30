@@ -5,6 +5,8 @@ import {
   AlertTriangle,
   ArrowDown,
   ArrowUp,
+  BookOpen,
+  Calendar,
   CheckCircle2,
   Code2,
   Pause,
@@ -14,6 +16,7 @@ import {
   SkipBack,
   SkipForward,
   Trash2,
+  Users,
 } from "lucide-react";
 
 export type AlgorithmMode = "search" | "sort" | "delete";
@@ -34,12 +37,116 @@ interface SampleBook {
 }
 
 const DEMO_BOOKS: SampleBook[] = [
-  { idx: 0, isbn: "9780451160522", title: "The General Theory", year: 2006, priceCents: 4461, holderCode: null },
-  { idx: 1, isbn: "9780385121675", title: "The Shining", year: 2006, priceCents: 1932, holderCode: null },
-  { idx: 2, isbn: "9781501143519", title: "Wolves of the Calla", year: 2016, priceCents: 3872, holderCode: "R01" },
-  { idx: 3, isbn: "9781982146702", title: "Dark Tower", year: 2024, priceCents: 4461, holderCode: "R02" },
-  { idx: 4, isbn: "9780140449136", title: "Clean Architecture", year: 2018, priceCents: 1427, holderCode: null },
+  { idx: 0, isbn: "9781848941137", title: "Wolves of the Calla", year: 2006, priceCents: 4461, holderCode: "R01" },
+  { idx: 1, isbn: "9781848941151", title: "Dark Tower", year: 2006, priceCents: 3872, holderCode: "R02" },
+  { idx: 2, isbn: "9781530182954", title: "Blindsight", year: 2016, priceCents: 1932, holderCode: null },
+  { idx: 3, isbn: "9781774819180", title: "Big Four", year: 2024, priceCents: 1427, holderCode: null },
+  { idx: 4, isbn: "9781803414300", title: "Capitalist Realism", year: 2022, priceCents: 3305, holderCode: null },
 ];
+
+interface SampleDate {
+  year: number;
+  month: number;
+  day: number;
+}
+
+interface SampleReader {
+  idx: number;
+  code: string;
+  surname: string;
+  name: string;
+  bookIsbn: string;
+  borrowed: SampleDate;
+  returned: SampleDate;
+}
+
+const DEMO_READERS: SampleReader[] = [
+  {
+    idx: 0,
+    code: "R01",
+    surname: "Ozols",
+    name: "Janis",
+    bookIsbn: "9781848941137",
+    borrowed: { year: 2026, month: 11, day: 1 },
+    returned: { year: 2026, month: 11, day: 15 },
+  },
+  {
+    idx: 1,
+    code: "R02",
+    surname: "Kalnina",
+    name: "Anna",
+    bookIsbn: "9781848941151",
+    borrowed: { year: 2026, month: 11, day: 5 },
+    returned: { year: 2026, month: 11, day: 19 },
+  },
+  {
+    idx: 2,
+    code: "R03",
+    surname: "Berzins",
+    name: "Peteris",
+    bookIsbn: "",
+    borrowed: { year: 0, month: 0, day: 0 },
+    returned: { year: 0, month: 0, day: 0 },
+  },
+];
+
+function isEmptyDateVal(d: SampleDate): boolean {
+  return d.year === 0 && d.month === 0 && d.day === 0;
+}
+
+function compareDateVal(a: SampleDate, b: SampleDate): number {
+  if (a.year !== b.year) return a.year - b.year;
+  if (a.month !== b.month) return a.month - b.month;
+  return a.day - b.day;
+}
+
+function formatDateVal(d: SampleDate): string {
+  if (isEmptyDateVal(d)) return "00.00.0000";
+  return `${String(d.day).padStart(2, "0")}.${String(d.month).padStart(2, "0")}.${d.year}`;
+}
+
+function parseCppDateInput(raw: string): {
+  ok: boolean;
+  empty: boolean;
+  date: SampleDate;
+  errorRu?: string;
+} {
+  const trimmed = raw.trim();
+  if (trimmed === "") {
+    return { ok: true, empty: true, date: { year: 0, month: 0, day: 0 } };
+  }
+  const m = /^(\d{2})\.(\d{2})\.(\d{4})$/.exec(trimmed);
+  if (!m) {
+    return {
+      ok: false,
+      empty: false,
+      date: { year: 0, month: 0, day: 0 },
+      errorRu: `parseDate("${trimmed}") отклонён: требуется формат DD.MM.YYYY`,
+    };
+  }
+  const day = Number(m[1]);
+  const month = Number(m[2]);
+  const year = Number(m[3]);
+  if (year < 1900 || year > 2027 || month < 1 || month > 12) {
+    return {
+      ok: false,
+      empty: false,
+      date: { year: 0, month: 0, day: 0 },
+      errorRu: `isValidDate("${trimmed}") == false: год вне 1900..2027 или месяц вне 1..12`,
+    };
+  }
+  const leap = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+  const maxDays = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month - 1];
+  if (day < 1 || day > maxDays) {
+    return {
+      ok: false,
+      empty: false,
+      date: { year: 0, month: 0, day: 0 },
+      errorRu: `isValidDate("${trimmed}") == false: в месяце ${String(month).padStart(2, "0")}.${year} максимум ${maxDays} дн.`,
+    };
+  }
+  return { ok: true, empty: false, date: { year, month, day } };
+}
 
 // ---------- MERGE SORT TRACE ENGINE ----------
 interface SortItem {
@@ -201,9 +308,13 @@ export default function AlgorithmLab({
   onInspectFunction,
 }: AlgorithmLabProps) {
   // ---- Search Lab state ----
-  const [titleQuery, setTitleQuery] = useState("THE");
+  const [searchEntity, setSearchEntity] = useState<"books" | "readers">("books");
+  const [titleQuery, setTitleQuery] = useState("A");
   const [minPrice, setMinPrice] = useState("0.00");
   const [maxPrice, setMaxPrice] = useState("40.00");
+  const [readerTextQuery, setReaderTextQuery] = useState("");
+  const [dateFromStr, setDateFromStr] = useState("01.11.2026");
+  const [dateToStr, setDateToStr] = useState("10.11.2026");
 
   // ---- Sort Lab state ----
   const [sortPreset, setSortPreset] = useState<"years" | "prices">("years");
@@ -239,123 +350,414 @@ export default function AlgorithmLab({
 
   // =================== MODE 1: SEARCH & FILTER ===================
   if (mode === "search") {
-    const minCents = minPrice.trim() === "" ? -2147483648 : Math.round(Number(minPrice) * 100);
-    const maxCents = maxPrice.trim() === "" ? 2147483647 : Math.round(Number(maxPrice) * 100);
+    const parsePriceBound = (raw: string, fallback: number): { ok: boolean; value: number } => {
+      const trimmed = raw.trim().replace(",", ".");
+      if (trimmed === "") return { ok: true, value: fallback };
+      if (!/^\d+(\.\d{1,2})?$/.test(trimmed)) return { ok: false, value: NaN };
+      const cents = Math.round(Number(trimmed) * 100);
+      return Number.isFinite(cents) ? { ok: true, value: cents } : { ok: false, value: NaN };
+    };
+
+    const parsedMin = parsePriceBound(minPrice, -2147483648);
+    const parsedMax = parsePriceBound(maxPrice, 2147483647);
+    const priceInputError = !parsedMin.ok
+      ? "Нижняя граница не распознана parsePrice() (формат: 0.00)"
+      : !parsedMax.ok
+        ? "Верхняя граница не распознана parsePrice() (формат: 40.00)"
+        : parsedMin.value > parsedMax.value
+          ? "Нижняя граница больше верхней — parseBounds() отклоняет диапазон"
+          : null;
+
+    const minCents = parsedMin.ok ? parsedMin.value : -2147483648;
+    const maxCents = parsedMax.ok ? parsedMax.value : 2147483647;
     const foldedQuery = titleQuery.trim().toLowerCase();
 
     const evaluated = DEMO_BOOKS.map((book) => {
       const titleOk =
         foldedQuery === "" || book.title.toLowerCase().includes(foldedQuery);
       const priceOk =
-        !Number.isNaN(minCents) &&
-        !Number.isNaN(maxCents) &&
+        !priceInputError &&
         book.priceCents >= minCents &&
         book.priceCents <= maxCents;
       return { book, titleOk, priceOk, match: titleOk && priceOk };
     });
     const matchedIndexes = evaluated.filter((e) => e.match).map((e) => e.book.idx);
 
+    // Reader DateRange evaluation
+    const parsedFrom = parseCppDateInput(dateFromStr);
+    const parsedTo = parseCppDateInput(dateToStr);
+    const hasDateConstraint = !parsedFrom.empty || !parsedTo.empty;
+    const dateInputError = !parsedFrom.ok
+      ? parsedFrom.errorRu ?? "Некорректная дата От"
+      : !parsedTo.ok
+        ? parsedTo.errorRu ?? "Некорректная дата До"
+        : !parsedFrom.empty &&
+            !parsedTo.empty &&
+            compareDateVal(parsedFrom.date, parsedTo.date) > 0
+          ? "Дата «От» позже даты «До» — parseDateBounds() отклоняет интервал"
+          : null;
+
+    const foldedReaderQuery = readerTextQuery.trim().toLowerCase();
+    const evaluatedReaders = DEMO_READERS.map((reader) => {
+      const textOk =
+        foldedReaderQuery === "" ||
+        reader.surname.toLowerCase().includes(foldedReaderQuery) ||
+        reader.name.toLowerCase().includes(foldedReaderQuery);
+      const hasLoan = !isEmptyDateVal(reader.borrowed);
+      let dateOk = true;
+      let dateReasonRu = "Диапазон пуст (все проходят)";
+      if (dateInputError) {
+        dateOk = false;
+        dateReasonRu = "Ошибка границ DateRange";
+      } else if (hasDateConstraint) {
+        if (!hasLoan) {
+          dateOk = false;
+          dateReasonRu = "loan.borrowed == 00.00.0000 → исключён";
+        } else if (
+          !parsedFrom.empty &&
+          compareDateVal(reader.borrowed, parsedFrom.date) < 0
+        ) {
+          dateOk = false;
+          dateReasonRu = `${formatDateVal(reader.borrowed)} < От`;
+        } else if (
+          !parsedTo.empty &&
+          compareDateVal(reader.borrowed, parsedTo.date) > 0
+        ) {
+          dateOk = false;
+          dateReasonRu = `${formatDateVal(reader.borrowed)} > До`;
+        } else {
+          dateOk = true;
+          dateReasonRu = `${formatDateVal(reader.borrowed)} ∈ DateRange`;
+        }
+      }
+      return {
+        reader,
+        textOk,
+        dateOk,
+        hasLoan,
+        dateReasonRu,
+        match: textOk && dateOk,
+      };
+    });
+    const matchedReaderIndexes = evaluatedReaders
+      .filter((r) => r.match)
+      .map((r) => r.reader.idx);
+
     return (
       <div className="space-y-4">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-          {/* Interactive linear scan & BookView simulator */}
-          <div className="lg:col-span-7 rounded-xl border border-slate-700/70 bg-[#111C33] p-5 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-base font-bold text-slate-50 flex items-center gap-2">
-                <Search className="w-4 h-4 text-sky-400" aria-hidden="true" />
-                <span>Интерактивная модель: filterBooks() + containsFolded()</span>
-              </h3>
-              <button
-                type="button"
-                onClick={() => onInspectFunction("containsFolded")}
-                className="font-mono text-xs text-sky-300 hover:text-sky-200 underline underline-offset-2 cursor-pointer"
-              >
-                containsFolded() →
-              </button>
-            </div>
-
-            {/* Live filter inputs */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <label className="space-y-1">
-                <span className="text-xs text-slate-400">Title (containsFolded)</span>
-                <input
-                  type="text"
-                  value={titleQuery}
-                  onChange={(e) => setTitleQuery(e.target.value)}
-                  placeholder="Напр. THE"
-                  className="w-full rounded-md bg-[#0B1120] border border-slate-700 px-3 py-1.5 text-sm font-mono text-slate-100 focus:border-sky-400 focus:outline-none"
-                />
-              </label>
-              <label className="space-y-1">
-                <span className="text-xs text-slate-400">Price от (пусто = INT32_MIN)</span>
-                <input
-                  type="text"
-                  value={minPrice}
-                  onChange={(e) => setMinPrice(e.target.value)}
-                  placeholder="0.00"
-                  className="w-full rounded-md bg-[#0B1120] border border-slate-700 px-3 py-1.5 text-sm font-mono text-slate-100 focus:border-sky-400 focus:outline-none"
-                />
-              </label>
-              <label className="space-y-1">
-                <span className="text-xs text-slate-400">Price до (пусто = INT32_MAX)</span>
-                <input
-                  type="text"
-                  value={maxPrice}
-                  onChange={(e) => setMaxPrice(e.target.value)}
-                  placeholder="40.00"
-                  className="w-full rounded-md bg-[#0B1120] border border-slate-700 px-3 py-1.5 text-sm font-mono text-slate-100 focus:border-sky-400 focus:outline-none"
-                />
-              </label>
-            </div>
-
-            {/* Sentinel visualization */}
-            <div className="rounded-lg bg-[#0B1120] border border-slate-800 px-3.5 py-2.5 font-mono text-xs text-slate-300 flex flex-wrap items-center justify-between gap-2">
-              <span>
-                BookFilter.prices = [
-                <span className="text-emerald-300">
-                  {minPrice.trim() === "" ? "INT32_MIN" : minCents}
-                </span>
-                {" .. "}
-                <span className="text-emerald-300">
-                  {maxPrice.trim() === "" ? "INT32_MAX" : maxCents}
-                </span>
-                ]
-              </span>
-              <span className="text-sky-300">
-                BookView.indexes = [{matchedIndexes.join(", ")}] (count={matchedIndexes.length})
-              </span>
-            </div>
-
-            {/* Row-by-row scan output */}
-            <div className="space-y-1.5">
-              {evaluated.map(({ book, titleOk, priceOk, match }) => (
-                <div
-                  key={book.isbn}
-                  className={`rounded-lg border px-3 py-2 flex items-center justify-between gap-3 text-xs transition-colors ${
-                    match
-                      ? "bg-emerald-500/10 border-emerald-500/50 text-slate-100"
-                      : "bg-slate-900/50 border-slate-800/80 text-slate-400"
-                  }`}
-                >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <span className="font-mono text-slate-500 tabular-nums">[{book.idx}]</span>
-                    <span className="font-medium truncate">{book.title}</span>
-                    <span className="font-mono tabular-nums text-slate-400">
-                      {(book.priceCents / 100).toFixed(2)} €
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-3 font-mono shrink-0">
-                    <span className={titleOk ? "text-emerald-300" : "text-rose-400"}>
-                      title:{titleOk ? "OK" : "×"}
-                    </span>
-                    <span className={priceOk ? "text-emerald-300" : "text-rose-400"}>
-                      price:{priceOk ? "OK" : "×"}
-                    </span>
-                  </div>
-                </div>
-              ))}
-            </div>
+        {/* Entity Switcher: Books (Range) vs Readers (DateRange) */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="inline-flex items-center rounded-lg border border-slate-700/80 bg-[#111C33] p-0.5">
+            <button
+              type="button"
+              onClick={() => setSearchEntity("books")}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
+                searchEntity === "books"
+                  ? "bg-sky-500 text-slate-950"
+                  : "text-slate-300 hover:text-white"
+              }`}
+            >
+              <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Книги · filterBooks (books.bin)</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setSearchEntity("readers")}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
+                searchEntity === "readers"
+                  ? "bg-sky-500 text-slate-950"
+                  : "text-slate-300 hover:text-white"
+              }`}
+            >
+              <Users className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Читатели · DateRange (readers.bin)</span>
+            </button>
           </div>
+          <span className="font-mono text-xs text-slate-400">
+            Реальные записи из <span className="text-slate-200">Project-1/data_demo</span>
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          {searchEntity === "books" ? (
+            /* Interactive linear scan & BookView simulator */
+            <div className="lg:col-span-7 rounded-xl border border-slate-700/70 bg-[#111C33] p-5 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-base font-bold text-slate-50 flex items-center gap-2">
+                  <Search className="w-4 h-4 text-sky-400" aria-hidden="true" />
+                  <span>Интерактивная модель: filterBooks() + containsFolded()</span>
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => onInspectFunction("containsFolded")}
+                  className="font-mono text-xs text-sky-300 hover:text-sky-200 underline underline-offset-2 cursor-pointer"
+                >
+                  containsFolded() →
+                </button>
+              </div>
+
+              {/* Live filter inputs */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <label className="space-y-1">
+                  <span className="text-xs text-slate-400">Title (containsFolded)</span>
+                  <input
+                    type="text"
+                    value={titleQuery}
+                    onChange={(e) => setTitleQuery(e.target.value)}
+                    placeholder="Напр. THE"
+                    className="w-full rounded-md bg-[#0B1120] border border-slate-700 px-3 py-1.5 text-sm font-mono text-slate-100 focus:border-sky-400 focus:outline-none"
+                  />
+                </label>
+                <label className="space-y-1">
+                  <span className="text-xs text-slate-400">Price от (пусто = INT32_MIN)</span>
+                  <input
+                    type="text"
+                    value={minPrice}
+                    onChange={(e) => setMinPrice(e.target.value)}
+                    placeholder="0.00"
+                    className="w-full rounded-md bg-[#0B1120] border border-slate-700 px-3 py-1.5 text-sm font-mono text-slate-100 focus:border-sky-400 focus:outline-none"
+                  />
+                </label>
+                <label className="space-y-1">
+                  <span className="text-xs text-slate-400">Price до (пусто = INT32_MAX)</span>
+                  <input
+                    type="text"
+                    value={maxPrice}
+                    onChange={(e) => setMaxPrice(e.target.value)}
+                    placeholder="40.00"
+                    className="w-full rounded-md bg-[#0B1120] border border-slate-700 px-3 py-1.5 text-sm font-mono text-slate-100 focus:border-sky-400 focus:outline-none"
+                  />
+                </label>
+              </div>
+
+              {/* Sentinel visualization or validation error */}
+              {priceInputError ? (
+                <div className="rounded-lg bg-rose-950/40 border border-rose-500/50 px-3.5 py-2.5 text-xs text-rose-200 flex items-center gap-2">
+                  <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" aria-hidden="true" />
+                  <span>{priceInputError}</span>
+                </div>
+              ) : (
+                <div className="rounded-lg bg-[#0B1120] border border-slate-800 px-3.5 py-2.5 font-mono text-xs text-slate-300 flex flex-wrap items-center justify-between gap-2">
+                  <span>
+                    BookFilter.prices = [
+                    <span className="text-emerald-300">
+                      {minPrice.trim() === "" ? "INT32_MIN" : minCents}
+                    </span>
+                    {" .. "}
+                    <span className="text-emerald-300">
+                      {maxPrice.trim() === "" ? "INT32_MAX" : maxCents}
+                    </span>
+                    ]
+                  </span>
+                  <span className="text-sky-300">
+                    BookView.indexes = [{matchedIndexes.join(", ")}] (count={matchedIndexes.length})
+                  </span>
+                </div>
+              )}
+
+              {/* Row-by-row scan output */}
+              <div className="space-y-1.5">
+                {evaluated.map(({ book, titleOk, priceOk, match }) => (
+                  <div
+                    key={book.isbn}
+                    className={`rounded-lg border px-3 py-2 flex items-center justify-between gap-3 text-xs transition-colors ${
+                      match
+                        ? "bg-emerald-500/10 border-emerald-500/50 text-slate-100"
+                        : "bg-slate-900/50 border-slate-800/80 text-slate-400"
+                    }`}
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span className="font-mono text-slate-500 tabular-nums">[{book.idx}]</span>
+                      <span className="font-medium truncate">{book.title}</span>
+                      <span className="font-mono tabular-nums text-slate-400">
+                        {(book.priceCents / 100).toFixed(2)} €
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-3 font-mono shrink-0">
+                      <span className={titleOk ? "text-emerald-300" : "text-rose-400"}>
+                        title:{titleOk ? "OK" : "×"}
+                      </span>
+                      <span className={priceOk ? "text-emerald-300" : "text-rose-400"}>
+                        price:{priceOk ? "OK" : "×"}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : (
+            /* Interactive Reader DateRange::contains simulator */
+            <div className="lg:col-span-7 rounded-xl border border-slate-700/70 bg-[#111C33] p-5 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-base font-bold text-slate-50 flex items-center gap-2">
+                  <Calendar className="w-4 h-4 text-sky-400" aria-hidden="true" />
+                  <span>Интерактивная модель: filterReaders() + DateRange::contains()</span>
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => onInspectFunction("DateRange::contains")}
+                  className="font-mono text-xs text-sky-300 hover:text-sky-200 underline underline-offset-2 cursor-pointer"
+                >
+                  DateRange::contains() →
+                </button>
+              </div>
+
+              {/* Quick Defence Presets */}
+              <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                <span className="text-slate-400 mr-1">Пресеты:</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setReaderTextQuery("");
+                    setDateFromStr("01.11.2026");
+                    setDateToStr("10.11.2026");
+                  }}
+                  className="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 transition-colors cursor-pointer"
+                >
+                  Ноябрь 2026 (R01, R02)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setReaderTextQuery("");
+                    setDateFromStr("01.11.2026");
+                    setDateToStr("04.11.2026");
+                  }}
+                  className="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 transition-colors cursor-pointer"
+                >
+                  01–04.11 (только R01)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setReaderTextQuery("");
+                    setDateFromStr("");
+                    setDateToStr("");
+                  }}
+                  className="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 transition-colors cursor-pointer"
+                >
+                  Без дат (все 3, включая R03)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setReaderTextQuery("");
+                    setDateFromStr("15.11.2026");
+                    setDateToStr("01.11.2026");
+                  }}
+                  className="px-2 py-1 rounded bg-rose-950/60 border border-rose-500/40 hover:bg-rose-900/60 text-rose-200 transition-colors cursor-pointer"
+                >
+                  Ошибка: От &gt; До
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setReaderTextQuery("");
+                    setDateFromStr("29.02.2026");
+                    setDateToStr("");
+                  }}
+                  className="px-2 py-1 rounded bg-rose-950/60 border border-rose-500/40 hover:bg-rose-900/60 text-rose-200 transition-colors cursor-pointer"
+                >
+                  Ошибка: 29.02.2026
+                </button>
+              </div>
+
+              {/* Reader filter inputs */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <label className="space-y-1">
+                  <span className="text-xs text-slate-400">Фамилия / имя</span>
+                  <input
+                    type="text"
+                    value={readerTextQuery}
+                    onChange={(e) => setReaderTextQuery(e.target.value)}
+                    placeholder="Напр. Ozols"
+                    className="w-full rounded-md bg-[#0B1120] border border-slate-700 px-3 py-1.5 text-sm font-mono text-slate-100 focus:border-sky-400 focus:outline-none"
+                  />
+                </label>
+                <label className="space-y-1">
+                  <span className="text-xs text-slate-400">Выдана от (DD.MM.YYYY)</span>
+                  <input
+                    type="text"
+                    value={dateFromStr}
+                    onChange={(e) => setDateFromStr(e.target.value)}
+                    placeholder="01.11.2026"
+                    className="w-full rounded-md bg-[#0B1120] border border-slate-700 px-3 py-1.5 text-sm font-mono text-slate-100 focus:border-sky-400 focus:outline-none"
+                  />
+                </label>
+                <label className="space-y-1">
+                  <span className="text-xs text-slate-400">Выдана до (DD.MM.YYYY)</span>
+                  <input
+                    type="text"
+                    value={dateToStr}
+                    onChange={(e) => setDateToStr(e.target.value)}
+                    placeholder="10.11.2026"
+                    className="w-full rounded-md bg-[#0B1120] border border-slate-700 px-3 py-1.5 text-sm font-mono text-slate-100 focus:border-sky-400 focus:outline-none"
+                  />
+                </label>
+              </div>
+
+              {/* DateRange struct preview or validation error */}
+              {dateInputError ? (
+                <div className="rounded-lg bg-rose-950/40 border border-rose-500/50 px-3.5 py-2.5 text-xs text-rose-200 flex items-center gap-2">
+                  <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" aria-hidden="true" />
+                  <span className="font-mono">{dateInputError}</span>
+                </div>
+              ) : (
+                <div className="rounded-lg bg-[#0B1120] border border-slate-800 px-3.5 py-2.5 font-mono text-xs text-slate-300 flex flex-wrap items-center justify-between gap-2">
+                  <span>
+                    DateRange = [
+                    <span className="text-emerald-300">
+                      {parsedFrom.empty ? "{0,0,0}" : dateFromStr.trim()}
+                    </span>
+                    {" .. "}
+                    <span className="text-emerald-300">
+                      {parsedTo.empty ? "{0,0,0}" : dateToStr.trim()}
+                    </span>
+                    ]
+                  </span>
+                  <span className="text-sky-300">
+                    ReaderView.indexes = [{matchedReaderIndexes.join(", ")}] (count=
+                    {matchedReaderIndexes.length})
+                  </span>
+                </div>
+              )}
+
+              {/* Row-by-row reader evaluation */}
+              <div className="space-y-1.5">
+                {evaluatedReaders.map(({ reader, textOk, dateOk, hasLoan, dateReasonRu, match }) => (
+                  <div
+                    key={reader.code}
+                    className={`rounded-lg border px-3 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs transition-colors ${
+                      match
+                        ? "bg-emerald-500/10 border-emerald-500/50 text-slate-100"
+                        : "bg-slate-900/50 border-slate-800/80 text-slate-400"
+                    }`}
+                  >
+                    <div className="flex flex-wrap items-center gap-2 min-w-0">
+                      <span className="font-mono text-slate-500 tabular-nums">[{reader.idx}]</span>
+                      <span className="font-mono font-semibold text-sky-300">{reader.code}</span>
+                      <span className="font-medium text-slate-100">
+                        {reader.surname} {reader.name}
+                      </span>
+                      <span className="font-mono text-[11px] text-slate-400 tabular-nums">
+                        {hasLoan
+                          ? `выдача ${formatDateVal(reader.borrowed)} → ${formatDateVal(reader.returned)}`
+                          : "без активной выдачи (00.00.0000)"}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2.5 font-mono text-[11px] shrink-0">
+                      <span className={textOk ? "text-emerald-300" : "text-rose-400"}>
+                        fio:{textOk ? "OK" : "×"}
+                      </span>
+                      <span className={dateOk ? "text-emerald-300" : "text-rose-400"}>
+                        {dateReasonRu}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
           {/* Right column: Why this approach? */}
           <div className="lg:col-span-5 rounded-xl border border-slate-700/70 bg-[#111C33] p-5 space-y-4">
@@ -671,37 +1073,37 @@ export default function AlgorithmLab({
   }
 
   // =================== MODE 3: DELETE STRATEGIES & LOAN GUARD ===================
-  // Two-pointer compaction steps deleting books with year == 2006 (indexes 0 and 1, neither borrowed)
+  // Two-pointer compaction steps deleting free books with price <= 20.00 EUR (indexes 2 & 3 in data_demo)
   const compactSteps = [
     {
       read: 0,
       write: 0,
-      arr: ["2006 (уд.)", "2006 (уд.)", "2016 (ост.)", "2024 (ост.)", "2018 (ост.)"],
-      noteRu: "read=0 (год 2006): совпадает с фильтром и не выдана → пропускаем, write остаётся 0.",
+      arr: ["44.61 € (ост.)", "38.72 € (ост.)", "19.32 € (уд.)", "14.27 € (уд.)", "33.05 € (ост.)"],
+      noteRu: "read=0 (Wolves, 44.61 €): > 20.00 € → оставляем на месте, write → 1.",
     },
     {
       read: 1,
-      write: 0,
-      arr: ["2006 (уд.)", "2006 (уд.)", "2016 (ост.)", "2024 (ост.)", "2018 (ост.)"],
-      noteRu: "read=1 (год 2006): совпадает и свободна → пропускаем, write остаётся 0.",
+      write: 1,
+      arr: ["44.61 € (ост.)", "38.72 € (ост.)", "19.32 € (уд.)", "14.27 € (уд.)", "33.05 € (ост.)"],
+      noteRu: "read=1 (Dark Tower, 38.72 €): > 20.00 € → оставляем на месте, write → 2.",
     },
     {
       read: 2,
-      write: 1,
-      arr: ["2016 (ост.)", "2006 (уд.)", "2016 (копия)", "2024 (ост.)", "2018 (ост.)"],
-      noteRu: "read=2 (год 2016): НЕ удаляется → копируем books[2] в books[0], сдвигаем write → 1.",
+      write: 2,
+      arr: ["44.61 € (ост.)", "38.72 € (ост.)", "19.32 € (уд.)", "14.27 € (уд.)", "33.05 € (ост.)"],
+      noteRu: "read=2 (Blindsight, 19.32 €): попадает в фильтр <= 20 € и не выдана → пропускаем, write остаётся 2.",
     },
     {
       read: 3,
       write: 2,
-      arr: ["2016 (ост.)", "2024 (ост.)", "2016 (копия)", "2024 (копия)", "2018 (ост.)"],
-      noteRu: "read=3 (год 2024): НЕ удаляется → копируем books[3] в books[1], сдвигаем write → 2.",
+      arr: ["44.61 € (ост.)", "38.72 € (ост.)", "19.32 € (уд.)", "14.27 € (уд.)", "33.05 € (ост.)"],
+      noteRu: "read=3 (Big Four, 14.27 €): попадает в фильтр <= 20 € и не выдана → пропускаем, write остаётся 2.",
     },
     {
       read: 4,
       write: 3,
-      arr: ["2016 (ост.)", "2024 (ост.)", "2018 (ост.)", "- хвост -", "- хвост -"],
-      noteRu: "read=4 (год 2018): копируем в books[2], write → 3. Финал: bookCount = 3. Один проход O(n)!",
+      arr: ["44.61 € (ост.)", "38.72 € (ост.)", "33.05 € (ост.)", "— хвост —", "— хвост —"],
+      noteRu: "read=4 (Capitalist Realism, 33.05 €): копируем books[4] в books[2], write → 3. Финал: bookCount = 3. Один проход O(n)!",
     },
   ];
   const curCompact = compactSteps[compactStep] ?? compactSteps[0];
@@ -856,13 +1258,13 @@ export default function AlgorithmLab({
                 <span>Атомарный отказ: попытка удалить диапазон, содержащий выданную книгу</span>
               </h3>
               <p className="text-sm text-slate-300 leading-relaxed">
-                Сценарий: пользователь запускает <span className="font-mono">Delete by → Year 2016..2024</span>. Под фильтр попадают 3 книги: две из них выданы читателям <span className="font-mono">R01</span> и <span className="font-mono">R02</span>:
+                Сценарий на реальном <span className="font-mono">data_demo</span>: пользователь запускает <span className="font-mono">Delete by → Year 2006..2016</span>. Под фильтр попадают 3 книги: две из них выданы читателям <span className="font-mono">R01</span> и <span className="font-mono">R02</span>:
               </p>
               <div className="space-y-1.5">
-                {DEMO_BOOKS.filter((b) => b.year >= 2016).map((b) => (
+                {DEMO_BOOKS.filter((b) => b.year >= 2006 && b.year <= 2016).map((b) => (
                   <div
                     key={b.isbn}
-                    className={`rounded-lg border px-3 py-2 flex items-center justify-between text-xs ${
+                    className={`rounded-lg border px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs ${
                       b.holderCode
                         ? "bg-rose-500/15 border-rose-500/60 text-rose-100"
                         : "bg-slate-900/60 border-slate-800 text-slate-300"
@@ -880,7 +1282,7 @@ export default function AlgorithmLab({
                 ))}
               </div>
               <div className="rounded-lg bg-rose-950/40 border border-rose-500/50 p-3.5 text-xs text-rose-200 font-mono">
-                Результат: BORROWED_MATCH · deleted = 0 · &quot;Cannot delete a book that is currently borrowed.&quot;
+                Результат: BORROWED_MATCH · deleted = 0 · &quot;Cannot delete the matching books because at least one is borrowed.&quot;
               </div>
             </div>
           )}

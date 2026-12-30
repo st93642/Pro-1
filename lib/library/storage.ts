@@ -3,6 +3,7 @@ import { DatasetId, LibraryData } from "./types";
 const PREFIX = "project1_library_manager_v1";
 const ACTIVE_DATASET_KEY = `${PREFIX}:active_dataset`;
 const THEME_KEY = `${PREFIX}:theme`;
+const LOCALE_KEY = `${PREFIX}:locale`;
 
 function datasetKey(id: DatasetId): string {
   return `${PREFIX}:dataset:${id}`;
@@ -78,6 +79,22 @@ export function saveStoredTheme(theme: "light" | "dark"): void {
   if (typeof window === "undefined") return;
   try {
     window.localStorage.setItem(THEME_KEY, theme);
+  } catch {
+    // Ignore
+  }
+}
+
+export function loadStoredLocale(): "en" | "ru" {
+  if (typeof window === "undefined") return "en";
+  const saved = window.localStorage.getItem(LOCALE_KEY);
+  if (saved === "ru" || saved === "en") return saved;
+  return "en";
+}
+
+export function saveStoredLocale(locale: "en" | "ru"): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(LOCALE_KEY, locale);
   } catch {
     // Ignore
   }

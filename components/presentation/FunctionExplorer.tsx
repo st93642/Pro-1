@@ -13,29 +13,13 @@ import {
 } from "lucide-react";
 import { LAYER_META } from "@/lib/presentation/architectureData";
 import { FileSummaryDoc, ParsedFunction } from "@/lib/presentation/types";
+import { renderFormattedBlock, renderInlineFormatted } from "./inlineFormat";
 
 interface FunctionExplorerProps {
   functions: ParsedFunction[];
   fileSummaries: FileSummaryDoc[];
   requestedTarget: string | null;
   onClearRequestedTarget: () => void;
-}
-
-function renderInlineCode(text: string): React.ReactNode {
-  const parts = text.split(/(`[^`]+`)/g);
-  return parts.map((part, idx) => {
-    if (part.startsWith("`") && part.endsWith("`") && part.length > 2) {
-      return (
-        <code
-          key={idx}
-          className="px-1 py-0.5 rounded bg-slate-800/90 border border-slate-700/80 font-mono text-[11px] text-sky-300"
-        >
-          {part.slice(1, -1)}
-        </code>
-      );
-    }
-    return <React.Fragment key={idx}>{part}</React.Fragment>;
-  });
 }
 
 function renderFormattedText(text: string): React.ReactNode {
@@ -45,7 +29,7 @@ function renderFormattedText(text: string): React.ReactNode {
     return (
       <ul className="space-y-1.5 list-disc pl-4">
         {lines.map((line, i) => (
-          <li key={i}>{renderInlineCode(line.trim().replace(/^[-*]\s+/, ""))}</li>
+          <li key={i}>{renderInlineFormatted(line.trim().replace(/^[-*]\s+/, ""))}</li>
         ))}
       </ul>
     );
@@ -53,7 +37,7 @@ function renderFormattedText(text: string): React.ReactNode {
   return (
     <div className="space-y-1.5">
       {lines.map((line, i) => (
-        <p key={i}>{renderInlineCode(line.trim())}</p>
+        <p key={i}>{renderInlineFormatted(line.trim())}</p>
       ))}
     </div>
   );
@@ -228,7 +212,7 @@ export default function FunctionExplorer({
       {/* Master-Detail Explorer */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
         {/* Left: Function list */}
-        <div className="lg:col-span-4 rounded-xl border border-slate-700/70 bg-[#111C33] overflow-hidden flex flex-col h-[580px]">
+        <div className="lg:col-span-4 rounded-xl border border-slate-700/70 bg-[#111C33] overflow-hidden flex flex-col max-h-[360px] lg:max-h-none lg:h-[580px]">
           <div className="px-3.5 py-2.5 border-b border-slate-800 bg-[#0F172A] text-xs font-semibold text-slate-300 flex items-center justify-between">
             <span>Функции MANPAGE_RU.md</span>
             <span className="font-mono text-slate-400 tabular-nums">
@@ -269,7 +253,7 @@ export default function FunctionExplorer({
                       </span>
                     </div>
                     <p className="text-[11px] text-slate-400 mt-0.5 line-clamp-1">
-                      {fn.summary}
+                      {fn.summary.replace(/`/g, "")}
                     </p>
                   </button>
                 );
@@ -279,7 +263,7 @@ export default function FunctionExplorer({
         </div>
 
         {/* Right: Detailed Function Reference + Clickable Call Graph */}
-        <article className="lg:col-span-8 rounded-xl border border-slate-700/70 bg-[#111C33] p-5 space-y-4 h-[580px] overflow-y-auto">
+        <article className="lg:col-span-8 rounded-xl border border-slate-700/70 bg-[#111C33] p-5 space-y-4 lg:h-[580px] lg:overflow-y-auto">
           {/* Header */}
           <div className="flex flex-wrap items-start justify-between gap-2 border-b border-slate-800 pb-3">
             <div>
@@ -309,7 +293,7 @@ export default function FunctionExplorer({
 
           {/* Summary */}
           <p className="text-sm text-slate-200 leading-relaxed whitespace-pre-line">
-            {activeFn.summary}
+            {renderInlineFormatted(activeFn.summary)}
           </p>
 
           {/* Interactive Local Call Graph (Вызывает ↔ Вызывается из) */}
@@ -338,7 +322,8 @@ export default function FunctionExplorer({
                     return (
                       <span
                         key={tok}
-                        className="px-2 py-0.5 rounded bg-slate-900 border border-slate-800 font-mono text-xs text-slate-400"
+                        className="px-1.5 py-0.5 font-mono text-xs text-slate-400"
+                        title="Внешняя / стандартная функция (C++ / ImGui / ОС)"
                       >
                         {tok}
                       </span>
@@ -376,7 +361,7 @@ export default function FunctionExplorer({
                     return (
                       <span
                         key={tok}
-                        className="px-2 py-0.5 rounded bg-slate-900 border border-slate-800 font-mono text-xs text-slate-400"
+                        className="px-1.5 py-0.5 font-mono text-xs text-slate-400"
                       >
                         {tok}
                       </span>
@@ -430,17 +415,19 @@ export default function FunctionExplorer({
                   <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Пример</span>
                 </div>
-                <div className="text-slate-300 whitespace-pre-line font-mono text-[11px]">
-                  {activeFn.example}
+                <div className="text-slate-300 text-xs leading-relaxed">
+                  {renderFormattedBlock(activeFn.example)}
                 </div>
               </div>
             )}
 
             {activeFileOverview && (
-              <div className="border-t border-slate-800 pt-3 text-[11px] text-slate-400">
+              <div className="border-t border-slate-800 pt-3 text-[11px] text-slate-400 leading-relaxed">
                 <span className="font-semibold text-slate-300">Контекст файла {activeFn.file}: </span>
-                {activeFileOverview.overview.slice(0, 260)}
-                {activeFileOverview.overview.length > 260 ? "…" : ""}
+                {renderInlineFormatted(
+                  activeFileOverview.overview.slice(0, 260) +
+                    (activeFileOverview.overview.length > 260 ? "…" : "")
+                )}
               </div>
             )}
           </div>

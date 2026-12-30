@@ -6,9 +6,12 @@ import { AlertCircle, Upload, X } from "lucide-react";
 import {
   Book,
   BookDeleteKey,
+  CURRENT_YEAR,
   GENRE_NAMES,
   LibraryData,
   ReaderDeleteKey,
+  YEAR_AHEAD_MAX,
+  YEAR_MIN,
 } from "@/lib/library/types";
 import {
   libraryCountBooksBy,
@@ -17,8 +20,8 @@ import {
 import {
   parseDateBounds,
   parseNumberBounds,
-  pluralWord,
 } from "@/lib/library/textUtils";
+import { DEMO_STRINGS, DemoLocale } from "@/lib/library/i18n";
 
 export interface BookFormValues {
   isbn: string;
@@ -67,6 +70,7 @@ export type ActiveDialog =
     };
 
 export interface LibraryDialogsProps {
+  locale: DemoLocale;
   dialog: ActiveDialog;
   library: LibraryData;
   availableBooksForLoan: Book[];
@@ -90,26 +94,14 @@ export interface LibraryDialogsProps {
   onImportBins: (booksFile: File, readersFile: File) => Promise<string | null>;
 }
 
-const BOOK_DELETE_CAPTION: Record<BookDeleteKey, string> = {
-  isbn: "ISBN",
-  title: "title",
-  year: "year range",
-  price: "price range",
-};
-
-const READER_DELETE_CAPTION: Record<ReaderDeleteKey, string> = {
-  code: "code",
-  surname: "surname",
-  name: "name",
-  borrowed: "borrowed range",
-};
-
 function ModalShell({
   title,
+  closeLabel,
   onClose,
   children,
 }: {
   title: string;
+  closeLabel: string;
   onClose: () => void;
   children: React.ReactNode;
 }) {
@@ -152,7 +144,7 @@ function ModalShell({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close dialog"
+            aria-label={closeLabel}
             className="p-1 rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-100 dark:hover:text-slate-200 dark:hover:bg-slate-800 transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
@@ -164,32 +156,51 @@ function ModalShell({
   );
 }
 
-function InlineError({ message }: { message: string }) {
+function InlineError({
+  message,
+  locale,
+  verbatimCpp = true,
+}: {
+  message: string;
+  locale: DemoLocale;
+  verbatimCpp?: boolean;
+}) {
   if (!message) return null;
+  const hint = verbatimCpp ? DEMO_STRINGS[locale].dialogs.cppErrorHint : "";
   return (
     <div
       role="alert"
       className="mt-3 flex items-start gap-2 rounded-md border border-red-200 dark:border-red-900/70 bg-red-50 dark:bg-red-950/40 px-3 py-2 text-xs text-red-700 dark:text-red-300"
     >
       <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
-      <span>{message}</span>
+      <div className="min-w-0">
+        {hint && (
+          <div className="text-[10px] font-medium uppercase tracking-wider opacity-75 mb-0.5">
+            {hint}
+          </div>
+        )}
+        <span className={verbatimCpp ? "font-mono text-[11.5px]" : undefined}>{message}</span>
+      </div>
     </div>
   );
 }
 
 function BookFormModal({
+  locale,
   mode,
   initial,
   error,
   onClose,
   onSubmit,
 }: {
+  locale: DemoLocale;
   mode: "add" | "edit";
   initial: BookFormValues;
   error: string;
   onClose: () => void;
   onSubmit: (mode: "add" | "edit", values: BookFormValues) => void;
 }) {
+  const t = DEMO_STRINGS[locale];
   const [form, setForm] = useState<BookFormValues>(initial);
   const [localError, setLocalError] = useState(error);
 
@@ -203,7 +214,11 @@ function BookFormModal({
   }
 
   return (
-    <ModalShell title={mode === "add" ? "Add book" : "Edit book"} onClose={onClose}>
+    <ModalShell
+      title={mode === "add" ? t.dialogs.addBook : t.dialogs.editBook}
+      closeLabel={t.common.closeDialog}
+      onClose={onClose}
+    >
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -213,7 +228,7 @@ function BookFormModal({
       >
         <div className="grid grid-cols-[110px_1fr] items-center gap-3">
           <label htmlFor="book-isbn" className="text-xs font-medium text-slate-600 dark:text-slate-300">
-            ISBN
+            {t.booksPane.colIsbn}
           </label>
           <input
             id="book-isbn"
@@ -221,7 +236,7 @@ function BookFormModal({
             value={form.isbn}
             readOnly={mode === "edit"}
             onChange={(e) => update("isbn", e.target.value)}
-            placeholder="13 digits (e.g. 9780132350884)"
+            placeholder={t.dialogs.isbnPlaceholder}
             className={`h-9 rounded-md border px-3 text-xs font-mono tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-600 ${
               mode === "edit"
                 ? "border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-800/70 text-slate-500 dark:text-slate-400 cursor-not-allowed"
@@ -232,49 +247,52 @@ function BookFormModal({
 
         <div className="grid grid-cols-[110px_1fr] items-center gap-3">
           <label htmlFor="book-title" className="text-xs font-medium text-slate-600 dark:text-slate-300">
-            Title
+            {t.booksPane.colTitle}
           </label>
           <input
             id="book-title"
             type="text"
             value={form.title}
             onChange={(e) => update("title", e.target.value)}
-            placeholder="Book title"
+            placeholder={t.dialogs.titlePlaceholder}
             className="h-9 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-600"
           />
         </div>
 
         <div className="grid grid-cols-[110px_1fr] items-center gap-3">
           <label htmlFor="book-year" className="text-xs font-medium text-slate-600 dark:text-slate-300">
-            Year
+            {t.booksPane.colYear}
           </label>
           <input
             id="book-year"
             type="text"
             value={form.year}
             onChange={(e) => update("year", e.target.value)}
-            placeholder="1900 to 2027"
+            placeholder={t.dialogs.yearPlaceholder(
+              YEAR_MIN,
+              Math.max(CURRENT_YEAR, new Date().getFullYear()) + YEAR_AHEAD_MAX
+            )}
             className="h-9 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 text-xs font-mono tabular-nums text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-600"
           />
         </div>
 
         <div className="grid grid-cols-[110px_1fr] items-center gap-3">
           <label htmlFor="book-price" className="text-xs font-medium text-slate-600 dark:text-slate-300">
-            Price (EUR)
+            {t.dialogs.priceLabel}
           </label>
           <input
             id="book-price"
             type="text"
             value={form.price}
             onChange={(e) => update("price", e.target.value)}
-            placeholder="0.00 to 9999.99"
+            placeholder={t.dialogs.pricePlaceholder}
             className="h-9 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 text-xs font-mono tabular-nums text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-600"
           />
         </div>
 
         <div className="grid grid-cols-[110px_1fr] items-center gap-3">
           <label htmlFor="book-genre" className="text-xs font-medium text-slate-600 dark:text-slate-300">
-            Genre
+            {t.booksPane.colGenre}
           </label>
           <select
             id="book-genre"
@@ -282,7 +300,7 @@ function BookFormModal({
             onChange={(e) => update("genre", Number(e.target.value))}
             className="h-9 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-2.5 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-600"
           >
-            <option value={-1}>Choose a genre...</option>
+            <option value={-1}>{t.dialogs.chooseGenre}</option>
             {GENRE_NAMES.map((name, idx) => (
               <option key={name} value={idx}>
                 {name}
@@ -291,7 +309,7 @@ function BookFormModal({
           </select>
         </div>
 
-        <InlineError message={localError} />
+        <InlineError message={localError} locale={locale} />
 
         <div className="pt-3 flex items-center justify-end gap-2">
           <button
@@ -299,13 +317,13 @@ function BookFormModal({
             onClick={onClose}
             className="px-4 py-2 text-xs font-medium rounded-md border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
           >
-            Cancel
+            {t.common.cancel}
           </button>
           <button
             type="submit"
             className="px-4 py-2 text-xs font-semibold rounded-md bg-blue-600 text-white hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-600 transition-colors cursor-pointer"
           >
-            {mode === "add" ? "Add book" : "Apply"}
+            {mode === "add" ? t.dialogs.addBook : t.common.apply}
           </button>
         </div>
       </form>
@@ -314,6 +332,7 @@ function BookFormModal({
 }
 
 function ReaderFormModal({
+  locale,
   mode,
   initial,
   error,
@@ -321,6 +340,7 @@ function ReaderFormModal({
   onClose,
   onSubmit,
 }: {
+  locale: DemoLocale;
   mode: "add" | "edit";
   initial: ReaderFormValues;
   error: string;
@@ -328,6 +348,7 @@ function ReaderFormModal({
   onClose: () => void;
   onSubmit: (mode: "add" | "edit", values: ReaderFormValues) => void;
 }) {
+  const t = DEMO_STRINGS[locale];
   const [form, setForm] = useState<ReaderFormValues>(initial);
   const [localError, setLocalError] = useState(error);
 
@@ -341,7 +362,11 @@ function ReaderFormModal({
   }
 
   return (
-    <ModalShell title={mode === "add" ? "Add reader" : "Edit reader"} onClose={onClose}>
+    <ModalShell
+      title={mode === "add" ? t.dialogs.addReader : t.dialogs.editReader}
+      closeLabel={t.common.closeDialog}
+      onClose={onClose}
+    >
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -351,7 +376,7 @@ function ReaderFormModal({
       >
         <div className="grid grid-cols-[110px_1fr] items-center gap-3">
           <label htmlFor="reader-code" className="text-xs font-medium text-slate-600 dark:text-slate-300">
-            Code
+            {t.readersPane.colCode}
           </label>
           <input
             id="reader-code"
@@ -359,7 +384,7 @@ function ReaderFormModal({
             value={form.code}
             readOnly={mode === "edit"}
             onChange={(e) => update("code", e.target.value)}
-            placeholder="1 to 7 characters (e.g. R001)"
+            placeholder={t.dialogs.codePlaceholder}
             className={`h-9 rounded-md border px-3 text-xs font-mono tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-600 ${
               mode === "edit"
                 ? "border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-800/70 text-slate-500 dark:text-slate-400 cursor-not-allowed"
@@ -370,28 +395,28 @@ function ReaderFormModal({
 
         <div className="grid grid-cols-[110px_1fr] items-center gap-3">
           <label htmlFor="reader-surname" className="text-xs font-medium text-slate-600 dark:text-slate-300">
-            Surname
+            {t.readersPane.colSurname}
           </label>
           <input
             id="reader-surname"
             type="text"
             value={form.surname}
             onChange={(e) => update("surname", e.target.value)}
-            placeholder="Surname"
+            placeholder={t.dialogs.surnamePlaceholder}
             className="h-9 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-600"
           />
         </div>
 
         <div className="grid grid-cols-[110px_1fr] items-center gap-3">
           <label htmlFor="reader-name" className="text-xs font-medium text-slate-600 dark:text-slate-300">
-            Name
+            {t.readersPane.colName}
           </label>
           <input
             id="reader-name"
             type="text"
             value={form.name}
             onChange={(e) => update("name", e.target.value)}
-            placeholder="Name"
+            placeholder={t.dialogs.namePlaceholder}
             className="h-9 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-600"
           />
         </div>
@@ -399,7 +424,7 @@ function ReaderFormModal({
         <div className="pt-1 border-t border-slate-100 dark:border-slate-800 space-y-3">
           <div className="grid grid-cols-[110px_1fr] items-center gap-3">
             <label htmlFor="reader-isbn" className="text-xs font-medium text-slate-600 dark:text-slate-300">
-              Book ISBN
+              {t.dialogs.bookIsbnLabel}
             </label>
             <input
               id="reader-isbn"
@@ -407,7 +432,7 @@ function ReaderFormModal({
               type="text"
               value={form.bookIsbn}
               onChange={(e) => update("bookIsbn", e.target.value)}
-              placeholder="Leave empty for no loan"
+              placeholder={t.dialogs.bookIsbnPlaceholder}
               className="h-9 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 text-xs font-mono tabular-nums text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-600"
             />
             <datalist id="available-loan-books">
@@ -424,7 +449,7 @@ function ReaderFormModal({
               htmlFor="reader-borrowed"
               className="text-xs font-medium text-slate-600 dark:text-slate-300"
             >
-              Date borrowed
+              {t.dialogs.dateBorrowedLabel}
             </label>
             <input
               id="reader-borrowed"
@@ -441,7 +466,7 @@ function ReaderFormModal({
               htmlFor="reader-return"
               className="text-xs font-medium text-slate-600 dark:text-slate-300"
             >
-              Return date
+              {t.dialogs.returnDateLabel}
             </label>
             <input
               id="reader-return"
@@ -454,7 +479,7 @@ function ReaderFormModal({
           </div>
         </div>
 
-        <InlineError message={localError} />
+        <InlineError message={localError} locale={locale} />
 
         <div className="pt-3 flex items-center justify-end gap-2">
           <button
@@ -462,13 +487,13 @@ function ReaderFormModal({
             onClick={onClose}
             className="px-4 py-2 text-xs font-medium rounded-md border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
           >
-            Cancel
+            {t.common.cancel}
           </button>
           <button
             type="submit"
             className="px-4 py-2 text-xs font-semibold rounded-md bg-blue-600 text-white hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-600 transition-colors cursor-pointer"
           >
-            {mode === "add" ? "Add reader" : "Apply"}
+            {mode === "add" ? t.dialogs.addReader : t.common.apply}
           </button>
         </div>
       </form>
@@ -477,18 +502,21 @@ function ReaderFormModal({
 }
 
 function DeleteByBooksModal({
+  locale,
   deleteKey,
   initialValue,
   library,
   onClose,
   onConfirm,
 }: {
+  locale: DemoLocale;
   deleteKey: BookDeleteKey;
   initialValue: string;
   library: LibraryData;
   onClose: () => void;
   onConfirm: (key: BookDeleteKey, text: string, boundA: string, boundB: string) => void;
 }) {
+  const t = DEMO_STRINGS[locale];
   const isRange = deleteKey === "year" || deleteKey === "price";
   const [value, setValue] = useState(initialValue);
   const [boundA, setBoundA] = useState("");
@@ -511,10 +539,14 @@ function DeleteByBooksModal({
     }
   }
 
-  const caption = BOOK_DELETE_CAPTION[deleteKey];
+  const caption = t.bookDeleteCaption[deleteKey];
 
   return (
-    <ModalShell title={`Delete books by ${caption}`} onClose={onClose}>
+    <ModalShell
+      title={t.dialogs.deleteBooksByTitle(caption)}
+      closeLabel={t.common.closeDialog}
+      onClose={onClose}
+    >
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -528,27 +560,27 @@ function DeleteByBooksModal({
           <>
             <div className="grid grid-cols-[100px_1fr] items-center gap-3">
               <label htmlFor="del-book-from" className="text-xs font-medium text-slate-600 dark:text-slate-300">
-                From
+                {t.common.from}
               </label>
               <input
                 id="del-book-from"
                 type="text"
                 value={boundA}
                 onChange={(e) => setBoundA(e.target.value)}
-                placeholder={deleteKey === "year" ? "Start year" : "Min EUR"}
+                placeholder={deleteKey === "year" ? t.dialogs.startYear : t.dialogs.minEur}
                 className="h-9 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 text-xs font-mono tabular-nums text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-600"
               />
             </div>
             <div className="grid grid-cols-[100px_1fr] items-center gap-3">
               <label htmlFor="del-book-to" className="text-xs font-medium text-slate-600 dark:text-slate-300">
-                To
+                {t.common.to}
               </label>
               <input
                 id="del-book-to"
                 type="text"
                 value={boundB}
                 onChange={(e) => setBoundB(e.target.value)}
-                placeholder={deleteKey === "year" ? "End year" : "Max EUR"}
+                placeholder={deleteKey === "year" ? t.dialogs.endYear : t.dialogs.maxEur}
                 className="h-9 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 text-xs font-mono tabular-nums text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-600"
               />
             </div>
@@ -563,21 +595,21 @@ function DeleteByBooksModal({
               type="text"
               value={value}
               onChange={(e) => setValue(e.target.value)}
-              placeholder={deleteKey === "isbn" ? "13-digit ISBN" : "Part of title"}
+              placeholder={
+                deleteKey === "isbn"
+                  ? t.dialogs.isbn13Placeholder
+                  : t.dialogs.partOfTitlePlaceholder
+              }
               className="h-9 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 text-xs font-mono text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-600"
             />
           </div>
         )}
 
         <p className="text-xs text-slate-600 dark:text-slate-300 font-mono tabular-nums pt-1">
-          {isEmpty
-            ? `Enter the ${caption} to delete by.`
-            : matched === 1
-            ? `1 ${pluralWord(matched, "book", "books")} matches.`
-            : `${matched} ${pluralWord(matched, "book", "books")} match.`}
+          {isEmpty ? t.dialogs.enterDeleteBooksBy(caption) : t.dialogs.booksMatchCount(matched)}
         </p>
 
-        <InlineError message={error} />
+        <InlineError message={error} locale={locale} />
 
         <div className="pt-2 flex items-center justify-end gap-2">
           <button
@@ -585,14 +617,14 @@ function DeleteByBooksModal({
             onClick={onClose}
             className="px-4 py-2 text-xs font-medium rounded-md border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
           >
-            Cancel
+            {t.common.cancel}
           </button>
           <button
             type="submit"
             disabled={matched === 0 || error.length > 0}
             className="px-4 py-2 text-xs font-semibold rounded-md bg-red-600 text-white hover:bg-red-700 disabled:opacity-40 disabled:pointer-events-none transition-colors cursor-pointer"
           >
-            Delete
+            {t.common.delete}
           </button>
         </div>
       </form>
@@ -601,18 +633,21 @@ function DeleteByBooksModal({
 }
 
 function DeleteByReadersModal({
+  locale,
   deleteKey,
   initialValue,
   library,
   onClose,
   onConfirm,
 }: {
+  locale: DemoLocale;
   deleteKey: ReaderDeleteKey;
   initialValue: string;
   library: LibraryData;
   onClose: () => void;
   onConfirm: (key: ReaderDeleteKey, text: string, boundA: string, boundB: string) => void;
 }) {
+  const t = DEMO_STRINGS[locale];
   const isRange = deleteKey === "borrowed";
   const [value, setValue] = useState(initialValue);
   const [boundA, setBoundA] = useState("");
@@ -638,10 +673,14 @@ function DeleteByReadersModal({
     }
   }
 
-  const caption = READER_DELETE_CAPTION[deleteKey];
+  const caption = t.readerDeleteCaption[deleteKey];
 
   return (
-    <ModalShell title={`Delete readers by ${caption}`} onClose={onClose}>
+    <ModalShell
+      title={t.dialogs.deleteReadersByTitle(caption)}
+      closeLabel={t.common.closeDialog}
+      onClose={onClose}
+    >
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -655,7 +694,7 @@ function DeleteByReadersModal({
           <>
             <div className="grid grid-cols-[100px_1fr] items-center gap-3">
               <label htmlFor="del-reader-from" className="text-xs font-medium text-slate-600 dark:text-slate-300">
-                From
+                {t.common.from}
               </label>
               <input
                 id="del-reader-from"
@@ -668,7 +707,7 @@ function DeleteByReadersModal({
             </div>
             <div className="grid grid-cols-[100px_1fr] items-center gap-3">
               <label htmlFor="del-reader-to" className="text-xs font-medium text-slate-600 dark:text-slate-300">
-                To
+                {t.common.to}
               </label>
               <input
                 id="del-reader-to"
@@ -690,21 +729,21 @@ function DeleteByReadersModal({
               type="text"
               value={value}
               onChange={(e) => setValue(e.target.value)}
-              placeholder={deleteKey === "code" ? "Reader code" : `Part of ${caption}`}
+              placeholder={
+                deleteKey === "code"
+                  ? t.dialogs.readerCodePlaceholder
+                  : t.dialogs.partOfFieldPlaceholder(caption)
+              }
               className="h-9 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-600"
             />
           </div>
         )}
 
         <p className="text-xs text-slate-600 dark:text-slate-300 font-mono tabular-nums pt-1">
-          {isEmpty
-            ? `Enter the ${caption} to delete by.`
-            : matched === 1
-            ? `1 ${pluralWord(matched, "reader", "readers")} matches.`
-            : `${matched} ${pluralWord(matched, "reader", "readers")} match.`}
+          {isEmpty ? t.dialogs.enterDeleteReadersBy(caption) : t.dialogs.readersMatchCount(matched)}
         </p>
 
-        <InlineError message={error} />
+        <InlineError message={error} locale={locale} />
 
         <div className="pt-2 flex items-center justify-end gap-2">
           <button
@@ -712,14 +751,14 @@ function DeleteByReadersModal({
             onClick={onClose}
             className="px-4 py-2 text-xs font-medium rounded-md border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
           >
-            Cancel
+            {t.common.cancel}
           </button>
           <button
             type="submit"
             disabled={matched === 0 || error.length > 0}
             className="px-4 py-2 text-xs font-semibold rounded-md bg-red-600 text-white hover:bg-red-700 disabled:opacity-40 disabled:pointer-events-none transition-colors cursor-pointer"
           >
-            Delete
+            {t.common.delete}
           </button>
         </div>
       </form>
@@ -728,12 +767,15 @@ function DeleteByReadersModal({
 }
 
 function ImportBinModal({
+  locale,
   onClose,
   onImport,
 }: {
+  locale: DemoLocale;
   onClose: () => void;
   onImport: (booksFile: File, readersFile: File) => Promise<string | null>;
 }) {
+  const t = DEMO_STRINGS[locale];
   const [booksFile, setBooksFile] = useState<File | null>(null);
   const [readersFile, setReadersFile] = useState<File | null>(null);
   const [error, setError] = useState("");
@@ -742,7 +784,7 @@ function ImportBinModal({
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!booksFile || !readersFile) {
-      setError("Select both books.bin and readers.bin to import.");
+      setError(t.dialogs.selectBothBinsError);
       return;
     }
     setBusy(true);
@@ -755,12 +797,13 @@ function ImportBinModal({
   }
 
   return (
-    <ModalShell title="Import binary dataset (.bin)" onClose={onClose}>
+    <ModalShell title={t.dialogs.importTitle} closeLabel={t.common.closeDialog} onClose={onClose}>
       <form onSubmit={handleSubmit} className="space-y-4">
         <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-          Load a pair of Project-1 little-endian binary files (148-byte{" "}
-          <span className="font-mono">books.bin</span> and 128-byte{" "}
-          <span className="font-mono">readers.bin</span>) into the current workspace.
+          {t.dialogs.importDescPrefix}{" "}
+          <span className="font-mono">books.bin</span> {t.dialogs.importDescMid}{" "}
+          <span className="font-mono">readers.bin</span>
+          {t.dialogs.importDescSuffix}
         </p>
 
         <div className="space-y-3">
@@ -803,7 +846,7 @@ function ImportBinModal({
           </div>
         </div>
 
-        <InlineError message={error} />
+        <InlineError message={error} locale={locale} verbatimCpp={false} />
 
         <div className="pt-2 flex items-center justify-end gap-2">
           <button
@@ -811,7 +854,7 @@ function ImportBinModal({
             onClick={onClose}
             className="px-4 py-2 text-xs font-medium rounded-md border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
           >
-            Cancel
+            {t.common.cancel}
           </button>
           <button
             type="submit"
@@ -819,7 +862,7 @@ function ImportBinModal({
             className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-md bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-40 disabled:pointer-events-none transition-colors cursor-pointer"
           >
             <Upload className="w-3.5 h-3.5" />
-            <span>{busy ? "Importing..." : "Import files"}</span>
+            <span>{busy ? t.dialogs.importingButton : t.dialogs.importButton}</span>
           </button>
         </div>
       </form>
@@ -828,13 +871,15 @@ function ImportBinModal({
 }
 
 export default function LibraryDialogs(props: LibraryDialogsProps) {
-  const { dialog } = props;
+  const { dialog, locale } = props;
+  const t = DEMO_STRINGS[locale];
 
   return (
     <AnimatePresence>
       {dialog.type === "bookForm" && (
         <BookFormModal
-          key={`book-${dialog.mode}-${dialog.initial.isbn}`}
+          key={`book-${dialog.mode}`}
+          locale={locale}
           mode={dialog.mode}
           initial={dialog.initial}
           error={dialog.error}
@@ -845,7 +890,8 @@ export default function LibraryDialogs(props: LibraryDialogsProps) {
 
       {dialog.type === "readerForm" && (
         <ReaderFormModal
-          key={`reader-${dialog.mode}-${dialog.initial.code}`}
+          key={`reader-${dialog.mode}`}
+          locale={locale}
           mode={dialog.mode}
           initial={dialog.initial}
           error={dialog.error}
@@ -860,11 +906,12 @@ export default function LibraryDialogs(props: LibraryDialogsProps) {
           key="confirm-delete"
           title={
             dialog.shown
-              ? "Delete shown"
+              ? t.dialogs.deleteShownTitle
               : dialog.pane === "books"
-              ? "Delete book"
-              : "Delete reader"
+              ? t.dialogs.deleteBookTitle
+              : t.dialogs.deleteReaderTitle
           }
+          closeLabel={t.common.closeDialog}
           onClose={props.onClose}
         >
           <p className="text-sm text-slate-700 dark:text-slate-200">{dialog.question}</p>
@@ -874,7 +921,7 @@ export default function LibraryDialogs(props: LibraryDialogsProps) {
               onClick={props.onClose}
               className="px-4 py-2 text-xs font-medium rounded-md border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
             >
-              Cancel
+              {t.common.cancel}
             </button>
             <button
               type="button"
@@ -883,7 +930,7 @@ export default function LibraryDialogs(props: LibraryDialogsProps) {
               }
               className="px-4 py-2 text-xs font-semibold rounded-md bg-red-600 text-white hover:bg-red-700 transition-colors cursor-pointer"
             >
-              Delete
+              {t.common.delete}
             </button>
           </div>
         </ModalShell>
@@ -892,6 +939,7 @@ export default function LibraryDialogs(props: LibraryDialogsProps) {
       {dialog.type === "deleteByBooks" && (
         <DeleteByBooksModal
           key={`del-by-books-${dialog.key}`}
+          locale={locale}
           deleteKey={dialog.key}
           initialValue={dialog.initialValue}
           library={props.library}
@@ -903,6 +951,7 @@ export default function LibraryDialogs(props: LibraryDialogsProps) {
       {dialog.type === "deleteByReaders" && (
         <DeleteByReadersModal
           key={`del-by-readers-${dialog.key}`}
+          locale={locale}
           deleteKey={dialog.key}
           initialValue={dialog.initialValue}
           library={props.library}
@@ -914,7 +963,8 @@ export default function LibraryDialogs(props: LibraryDialogsProps) {
       {dialog.type === "unsavedGuard" && (
         <ModalShell
           key="unsaved-guard"
-          title="Unsaved changes"
+          title={t.dialogs.unsavedTitle}
+          closeLabel={t.common.closeDialog}
           onClose={() => props.onUnsavedChoice("cancel")}
         >
           <p className="text-sm text-slate-700 dark:text-slate-200">{dialog.message}</p>
@@ -924,21 +974,21 @@ export default function LibraryDialogs(props: LibraryDialogsProps) {
               onClick={() => props.onUnsavedChoice("cancel")}
               className="px-3.5 py-2 text-xs font-medium rounded-md border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
             >
-              Cancel
+              {t.common.cancel}
             </button>
             <button
               type="button"
               onClick={() => props.onUnsavedChoice("discard")}
               className="px-3.5 py-2 text-xs font-medium rounded-md border border-red-200 dark:border-red-900 text-red-700 dark:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/50 transition-colors cursor-pointer"
             >
-              Discard
+              {t.common.discard}
             </button>
             <button
               type="button"
               onClick={() => props.onUnsavedChoice("save")}
               className="px-4 py-2 text-xs font-semibold rounded-md bg-blue-600 text-white hover:bg-blue-700 transition-colors cursor-pointer"
             >
-              Save
+              {t.common.save}
             </button>
           </div>
         </ModalShell>
@@ -947,6 +997,7 @@ export default function LibraryDialogs(props: LibraryDialogsProps) {
       {dialog.type === "importBin" && (
         <ImportBinModal
           key="import-bin"
+          locale={locale}
           onClose={props.onClose}
           onImport={props.onImportBins}
         />

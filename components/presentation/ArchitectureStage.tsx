@@ -9,7 +9,7 @@ import dynamic from "next/dynamic";
 const ArchitectureMap3D = dynamic(() => import("./ArchitectureMap3D"), {
   ssr: false,
   loading: () => (
-    <div className="h-[520px] sm:h-[580px] rounded-xl border border-slate-800 bg-[#0B1120] flex items-center justify-center text-xs text-slate-400">
+    <div className="h-[540px] rounded-xl border border-slate-700/70 bg-[#0B1120] flex items-center justify-center text-xs text-slate-400">
       Загрузка 3D-карты архитектуры...
     </div>
   ),
@@ -131,14 +131,15 @@ export default function ArchitectureStage({
         </div>
 
         {/* Right Module Inspector */}
-        <aside className="xl:col-span-4 rounded-xl border border-slate-700/70 bg-[#111C33] p-4 flex flex-col gap-4 h-[540px] overflow-y-auto">
+        <aside className="xl:col-span-4 rounded-xl border border-slate-700/70 bg-[#111C33] p-4 flex flex-col gap-4 xl:h-[540px] xl:overflow-y-auto">
           <div>
             <div className="flex items-center justify-between gap-2">
               <span className={`text-xs font-semibold ${layerMeta.textClass}`}>
                 {selectedMod.layerLabelRu}
               </span>
               <span className="font-mono text-xs text-slate-400 tabular-nums">
-                {selectedMod.linesOfCode} LOC · {moduleFunctions.length} ф-й
+                {selectedMod.linesOfCode} LOC ·{" "}
+                {moduleFunctions.length > 0 ? `${moduleFunctions.length} ф-й` : "заголовок"}
               </span>
             </div>
             <h3 className="mt-1 font-mono text-lg font-bold text-slate-50 flex items-center gap-2">
