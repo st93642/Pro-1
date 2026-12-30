@@ -74,6 +74,7 @@ import {
   saveStoredTheme,
 } from "@/lib/library/storage";
 import { DEMO_STRINGS, DemoLocale } from "@/lib/library/i18n";
+import { translateCoreMessage } from "@/lib/library/messages";
 import TopCommandBar from "./TopCommandBar";
 import BooksPane from "./BooksPane";
 import ReadersPane from "./ReadersPane";
@@ -83,12 +84,6 @@ import LibraryDialogs, {
   BookFormValues,
   ReaderFormValues,
 } from "./LibraryDialogs";
-
-const DATASET_LABELS: Record<DatasetId, string> = {
-  demo: "Demo dataset",
-  large: "Large dataset",
-  empty: "Empty library",
-};
 
 type PendingAction =
   | { type: "switchDataset"; target: DatasetId }
@@ -106,7 +101,11 @@ function formatCountStatus(verb: string, lib: LibraryData): string {
   )}.`;
 }
 
-export default function LibraryWorkspace() {
+export default function LibraryWorkspace({
+  initialLocale = "en",
+}: {
+  initialLocale?: DemoLocale;
+}) {
   const [datasetId, setDatasetId] = useState<DatasetId>("demo");
   const [library, setLibrary] = useState<LibraryData>({ books: [], readers: [] });
   const [loading, setLoading] = useState(true);
@@ -114,7 +113,7 @@ export default function LibraryWorkspace() {
   const [statusOk, setStatusOk] = useState(true);
   const [statusText, setStatusText] = useState("Loading dataset...");
   const [theme, setTheme] = useState<"light" | "dark">("light");
-  const [locale, setLocale] = useState<DemoLocale>("en");
+  const [locale, setLocale] = useState<DemoLocale>(initialLocale);
 
   // Books view state
   const [bookFilterKind, setBookFilterKind] = useState<BookFilterKind>("title");
@@ -222,11 +221,24 @@ export default function LibraryWorkspace() {
     setTheme(initialTheme);
     document.documentElement.classList.toggle("dark", initialTheme === "dark");
 
-    setLocale(loadStoredLocale());
+    const storedLocale = loadStoredLocale();
+    setLocale(storedLocale);
+    saveStoredLocale(storedLocale);
+    document.documentElement.lang = storedLocale;
 
     const initialDataset = loadActiveDatasetId();
     void loadDataset(initialDataset, false);
+    return () => {
+      document.documentElement.lang = "ru";
+    };
   }, [loadDataset]);
+
+  useEffect(() => {
+    document.documentElement.lang = locale;
+    if (locale === loadStoredLocale()) {
+      document.documentElement.classList.remove("locale-pending");
+    }
+  }, [locale]);
 
   // Derived sorted & filtered views
   const shownBooks = useMemo(
@@ -324,6 +336,7 @@ export default function LibraryWorkspace() {
     const next: DemoLocale = locale === "en" ? "ru" : "en";
     setLocale(next);
     saveStoredLocale(next);
+    document.documentElement.lang = next;
   }
 
   function applyMutation(nextLibrary: LibraryData, message?: string) {
@@ -851,26 +864,17 @@ export default function LibraryWorkspace() {
           if (target === datasetId) return;
           executeOrGuard(
             { type: "switchDataset", target },
-            locale === "ru"
-              ? `Сохранить изменения в наборе «${DEMO_STRINGS.ru.datasets[datasetId].label}» перед переключением?`
-              : `Save changes to ${DATASET_LABELS[datasetId]} before switching datasets?`
+            DEMO_STRINGS[locale].guard.switchDataset(DEMO_STRINGS[locale].datasetFull[datasetId])
           );
         }}
         onResetDataset={() =>
           executeOrGuard(
             { type: "resetDataset" },
-            locale === "ru"
-              ? `Сохранить изменения перед сбросом набора «${DEMO_STRINGS.ru.datasets[datasetId].label}» к исходным .bin?`
-              : `Save changes before resetting ${DATASET_LABELS[datasetId]} to the original .bin files?`
+            DEMO_STRINGS[locale].guard.reset(DEMO_STRINGS[locale].datasetFull[datasetId])
           )
         }
         onOpenImportBin={() =>
-          executeOrGuard(
-            { type: "importBin" },
-            locale === "ru"
-              ? "Сохранить изменения перед импортом внешних файлов .bin?"
-              : "Save changes before importing external .bin files?"
-          )
+          executeOrGuard({ type: "importBin" }, DEMO_STRINGS[locale].guard.importBin)
         }
         onExportBin={handleExportBins}
         onToggleTheme={toggleTheme}
@@ -896,11 +900,7 @@ export default function LibraryWorkspace() {
           books={shownBooks}
           totalCount={library.books.length}
           loading={loading}
-          datasetLabel={
-            locale === "ru"
-              ? DEMO_STRINGS.ru.datasets[datasetId].label
-              : DATASET_LABELS[datasetId]
-          }
+          datasetLabel={DEMO_STRINGS[locale].datasetFull[datasetId]}
           locale={locale}
           borrowedIsbnToHolder={borrowedIsbnToHolder}
           selectedIsbn={selectedBookIsbn}
@@ -984,7 +984,7 @@ export default function LibraryWorkspace() {
         stats={stats}
         unsaved={unsaved}
         statusOk={statusOk}
-        statusText={statusText}
+        statusText={translateCoreMessage(statusText, locale)}
         locale={locale}
       />
 

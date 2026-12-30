@@ -187,7 +187,7 @@ export default function DefencePlaybook({
                 <div className="border border-slate-200 rounded p-2">
                   <strong className="text-slate-950">Сортировка O(n log n):</strong>{" "}
                   устойчивый Merge Sort по 8-байтным индексам (<span className="font-mono">18.5×</span>{" "}
-                  меньше копирований, 0.07–0.25 мс на 990 книгах).
+                  меньше копирований, 0.07-0.25 мс на 990 книгах).
                 </div>
                 <div className="border border-slate-200 rounded p-2">
                   <strong className="text-slate-950">Удаление O(n):</strong>{" "}

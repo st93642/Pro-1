@@ -209,7 +209,7 @@ export default function MemoryBinaryBlueprint() {
           </div>
           <p className="text-xs text-slate-300 leading-relaxed">
             Вместо <span className="font-mono text-slate-100">float/double</span> (где 0.1 + 0.2 ≠ 0.3) используется <span className="font-mono text-slate-100">priceCents</span> [0..999 999].
-            Даже 1000 книг по 9 999.99 EUR дают 999 999 000 центов — меньше половины <span className="font-mono text-slate-100">INT32_MAX</span>.
+            Даже 1000 книг по 9 999.99 EUR дают 999 999 000 центов, что меньше половины <span className="font-mono text-slate-100">INT32_MAX</span>.
           </p>
         </div>
 
@@ -219,7 +219,7 @@ export default function MemoryBinaryBlueprint() {
             <span>Единый источник истины о выдаче</span>
           </div>
           <p className="text-xs text-slate-300 leading-relaxed">
-            В <span className="font-mono text-slate-100">Book</span> нет флага <span className="font-mono text-slate-100">isBorrowed</span>. Выдача хранится только в <span className="font-mono text-slate-100">Reader.loan.bookIsbn</span> —
+            В <span className="font-mono text-slate-100">Book</span> нет флага <span className="font-mono text-slate-100">isBorrowed</span>. Выдача хранится только в <span className="font-mono text-slate-100">Reader.loan.bookIsbn</span>:
             исключён класс багов с рассинхронизацией двух таблиц; статус вычисляется за O(readers).
           </p>
         </div>

@@ -19,6 +19,10 @@
   }
 }
 
+html.locale-pending body {
+  visibility: hidden;
+}
+
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
@@ -62,5 +66,32 @@
   .print-break-avoid {
     break-inside: avoid;
     page-break-inside: avoid;
+  }
+}
+
+@media print {
+  .print-deck,
+  .print-deck * {
+    background-color: transparent !important;
+    background-image: none !important;
+    color: #0f172a !important;
+    border-color: #cbd5e1 !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
+
+  .print-deck {
+    background-color: #ffffff !important;
+    min-height: 0 !important;
+  }
+
+  .print-deck pre,
+  .print-deck code {
+    background-color: #f1f5f9 !important;
+    color: #0f172a !important;
+  }
+
+  .print-deck svg text {
+    fill: #0f172a !important;
   }
 }

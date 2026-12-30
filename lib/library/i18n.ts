@@ -8,8 +8,18 @@ import {
 
 export type DemoLocale = "en" | "ru";
 
+export function ruPlural(n: number, one: string, few: string, many: string): string {
+  const n10 = n % 10;
+  const n100 = n % 100;
+  if (n10 === 1 && n100 !== 11) return one;
+  if (n10 >= 2 && n10 <= 4 && (n100 < 12 || n100 > 14)) return few;
+  return many;
+}
+
 export interface DemoStrings {
   backToPresentation: string;
+  menusLabel: string;
+  scrollHint: string;
   appTitle: string;
   menus: {
     file: string;
@@ -31,8 +41,10 @@ export interface DemoStrings {
     add: string;
     edit: string;
     editSelected: string;
+    editSelectedReader: string;
     delete: string;
     deleteSelected: string;
+    deleteSelectedReader: string;
     deleteShown: (count: number) => string;
     shown: string;
     deleteBy: string;
@@ -52,6 +64,14 @@ export interface DemoStrings {
     closeDialog: string;
   };
   datasets: Record<DatasetId, { label: string; detail: string }>;
+  datasetFull: Record<DatasetId, string>;
+  genres: readonly string[];
+  unknownGenre: string;
+  guard: {
+    switchDataset: (dataset: string) => string;
+    reset: (dataset: string) => string;
+    importBin: string;
+  };
   bookDeleteBy: Record<BookDeleteKey, string>;
   bookDeleteCaption: Record<BookDeleteKey, string>;
   bookSort: Record<BookSortKey, string>;
@@ -163,8 +183,10 @@ export interface DemoStrings {
 
 export const DEMO_STRINGS: Record<DemoLocale, DemoStrings> = {
   en: {
-    backToPresentation: "Презентация",
+    backToPresentation: "Presentation",
     appTitle: "Library Manager",
+    menusLabel: "Workspace menus",
+    scrollHint: "Scroll the table sideways to see all columns.",
     menus: {
       file: "File",
       books: "Books",
@@ -185,8 +207,10 @@ export const DEMO_STRINGS: Record<DemoLocale, DemoStrings> = {
       add: "Add",
       edit: "Edit",
       editSelected: "Edit selected",
+      editSelectedReader: "Edit selected",
       delete: "Delete",
       deleteSelected: "Delete selected",
+      deleteSelectedReader: "Delete selected",
       deleteShown: (n) => `Delete shown (${n})`,
       shown: "Shown",
       deleteBy: "Delete by",
@@ -209,6 +233,21 @@ export const DEMO_STRINGS: Record<DemoLocale, DemoStrings> = {
       demo: { label: "Demo", detail: "5 books · 3 readers" },
       large: { label: "Large", detail: "990 books · 120 readers" },
       empty: { label: "Empty", detail: "0 records" },
+    },
+    datasetFull: {
+      demo: "Demo dataset",
+      large: "Large dataset",
+      empty: "Empty library",
+    },
+    genres: ["Fantasy", "Science fiction", "Crime and mystery", "Thriller", "Horror", "Romance",
+      "Historical fiction", "Classic literature", "Poetry", "Drama", "Children", "Young adult",
+      "Biography", "History", "Popular science", "Philosophy", "Psychology", "Computing",
+      "Travel", "Cooking"],
+    unknownGenre: "Unknown",
+    guard: {
+      switchDataset: (d) => "Save changes to " + d + " before switching datasets?",
+      reset: (d) => "Save changes before resetting " + d + " to the original .bin files?",
+      importBin: "Save changes before importing external .bin files?",
     },
     bookDeleteBy: {
       isbn: "By ISBN",
@@ -349,6 +388,8 @@ export const DEMO_STRINGS: Record<DemoLocale, DemoStrings> = {
   ru: {
     backToPresentation: "Презентация",
     appTitle: "Библиотека (Демо)",
+    menusLabel: "Меню рабочей области",
+    scrollHint: "Прокрутите таблицу вбок, чтобы увидеть все столбцы.",
     menus: {
       file: "Файл",
       books: "Книги",
@@ -369,8 +410,10 @@ export const DEMO_STRINGS: Record<DemoLocale, DemoStrings> = {
       add: "Добавить",
       edit: "Изменить",
       editSelected: "Изменить выбранную",
+      editSelectedReader: "Изменить выбранного",
       delete: "Удалить",
       deleteSelected: "Удалить выбранную",
+      deleteSelectedReader: "Удалить выбранного",
       deleteShown: (n) => `Удалить показанные (${n})`,
       shown: "Показано",
       deleteBy: "Удалить по",
@@ -393,6 +436,21 @@ export const DEMO_STRINGS: Record<DemoLocale, DemoStrings> = {
       demo: { label: "Демо", detail: "5 книг · 3 читателя" },
       large: { label: "Большой", detail: "990 книг · 120 читателей" },
       empty: { label: "Пустой", detail: "0 записей" },
+    },
+    datasetFull: {
+      demo: "Демо",
+      large: "Большой",
+      empty: "Пустой",
+    },
+    genres: ["Фэнтези", "Научная фантастика", "Детектив", "Триллер", "Ужасы", "Мелодрама",
+      "Исторический роман", "Классика", "Поэзия", "Драма", "Детская литература",
+      "Подростковая литература", "Биография", "История", "Научно-популярная литература",
+      "Философия", "Психология", "Компьютеры", "Путешествия", "Кулинария"],
+    unknownGenre: "Неизвестно",
+    guard: {
+      switchDataset: (d) => "Сохранить изменения в наборе «" + d + "» перед переключением?",
+      reset: (d) => "Сохранить изменения перед сбросом набора «" + d + "» к исходным .bin?",
+      importBin: "Сохранить изменения перед импортом внешних файлов .bin?",
     },
     bookDeleteBy: {
       isbn: "По ISBN",
@@ -454,14 +512,14 @@ export const DEMO_STRINGS: Record<DemoLocale, DemoStrings> = {
     readersPane: {
       heading: "Читатели",
       showingOf: (s, t) => `Показано ${s} из ${t}`,
-      activeLoans: (n) => (n === 1 ? "выдача" : n >= 2 && n <= 4 ? "выдачи" : "выдач"),
+      activeLoans: (n) => ruPlural(n, "выдача", "выдачи", "выдач"),
       filterBySurname: "Фамилия",
       filterByName: "Имя",
       filterByBorrowed: "Выдача",
       placeholderSurname: "Фильтр по фамилии…",
       placeholderName: "Фильтр по имени…",
-      placeholderDateFrom: "От ДД.ММ.ГГГГ",
-      placeholderDateTo: "До ДД.ММ.ГГГГ",
+      placeholderDateFrom: "От DD.MM.YYYY",
+      placeholderDateTo: "До DD.MM.YYYY",
       emptyCatalogTitle: "Читателей пока нет.",
       emptyCatalogBody: "Добавьте читателя для учёта выдач книг.",
       emptyFilterTitle: "Ни один читатель не подходит под фильтр.",
@@ -495,7 +553,7 @@ export const DEMO_STRINGS: Record<DemoLocale, DemoStrings> = {
       chooseGenre: "Выберите жанр…",
       addReader: "Добавить читателя",
       editReader: "Редактировать читателя",
-      codePlaceholder: "1–7 символов (напр. R001)",
+      codePlaceholder: "От 1 до 7 символов (напр. R001)",
       surnamePlaceholder: "Фамилия",
       namePlaceholder: "Имя",
       bookIsbnLabel: "ISBN книги",

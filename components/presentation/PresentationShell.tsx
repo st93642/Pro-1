@@ -105,7 +105,7 @@ export default function PresentationShell({ payload }: PresentationShellProps) {
   };
 
   return (
-    <div className="min-h-screen flex flex-col blueprint-grid text-slate-100 print:bg-white print:text-black">
+    <div className="print-deck min-h-screen flex flex-col blueprint-grid text-slate-100 print:bg-white print:text-black">
       {/* Strict 3-Zone Top Bar (Single Row) */}
       <header className="sticky top-0 z-30 h-14 border-b border-slate-800/90 bg-[#0B1120]/95 px-3 sm:px-6 flex items-center justify-between gap-2 sm:gap-4 print:hidden">
         {/* Zone 1: Brand wordmark */}

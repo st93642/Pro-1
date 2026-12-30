@@ -130,7 +130,7 @@ export default function TopCommandBar(props: TopCommandBarProps) {
       {/* Zone 2: Desktop menu triggers */}
       <nav
         ref={navRef}
-        aria-label="Workspace menus"
+        aria-label={t.menusLabel}
         className="order-3 lg:order-2 w-full lg:w-auto flex flex-wrap items-center gap-1 sm:gap-1.5 border-t border-slate-100 dark:border-slate-800 pt-1.5 lg:border-t-0 lg:pt-0"
       >
         {/* File menu */}
@@ -396,7 +396,7 @@ export default function TopCommandBar(props: TopCommandBarProps) {
                   onClick={() => runAndClose(props.onReadersEdit)}
                   className={itemClass}
                 >
-                  {t.common.editSelected}
+                  {t.common.editSelectedReader}
                 </button>
                 <button
                   type="button"
@@ -405,7 +405,7 @@ export default function TopCommandBar(props: TopCommandBarProps) {
                   onClick={() => runAndClose(props.onReadersDelete)}
                   className={itemClass}
                 >
-                  {t.common.deleteSelected}
+                  {t.common.deleteSelectedReader}
                 </button>
                 <button
                   type="button"

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { AlertCircle, Upload, X } from "lucide-react";
 import {
@@ -22,6 +22,8 @@ import {
   parseNumberBounds,
 } from "@/lib/library/textUtils";
 import { DEMO_STRINGS, DemoLocale } from "@/lib/library/i18n";
+import { translateCoreMessage } from "@/lib/library/messages";
+import { useModalFocus } from "@/components/useModalFocus";
 
 export interface BookFormValues {
   isbn: string;
@@ -113,6 +115,9 @@ function ModalShell({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [onClose]);
 
+  const panelRef = useRef<HTMLDivElement>(null);
+  useModalFocus(true, panelRef);
+
   return (
     <motion.div
       initial={{ opacity: 0 }}
@@ -125,9 +130,11 @@ function ModalShell({
       }}
     >
       <motion.div
+        ref={panelRef}
         role="dialog"
         aria-modal="true"
         aria-label={title}
+        tabIndex={-1}
         initial={{ opacity: 0, scale: 0.97, y: 6 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.97, y: 6 }}
@@ -156,31 +163,15 @@ function ModalShell({
   );
 }
 
-function InlineError({
-  message,
-  locale,
-  verbatimCpp = true,
-}: {
-  message: string;
-  locale: DemoLocale;
-  verbatimCpp?: boolean;
-}) {
+function InlineError({ message, locale }: { message: string; locale: DemoLocale }) {
   if (!message) return null;
-  const hint = verbatimCpp ? DEMO_STRINGS[locale].dialogs.cppErrorHint : "";
   return (
     <div
       role="alert"
       className="mt-3 flex items-start gap-2 rounded-md border border-red-200 dark:border-red-900/70 bg-red-50 dark:bg-red-950/40 px-3 py-2 text-xs text-red-700 dark:text-red-300"
     >
       <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
-      <div className="min-w-0">
-        {hint && (
-          <div className="text-[10px] font-medium uppercase tracking-wider opacity-75 mb-0.5">
-            {hint}
-          </div>
-        )}
-        <span className={verbatimCpp ? "font-mono text-[11.5px]" : undefined}>{message}</span>
-      </div>
+      <span className="min-w-0">{translateCoreMessage(message, locale)}</span>
     </div>
   );
 }
@@ -303,7 +294,7 @@ function BookFormModal({
             <option value={-1}>{t.dialogs.chooseGenre}</option>
             {GENRE_NAMES.map((name, idx) => (
               <option key={name} value={idx}>
-                {name}
+                {t.genres[idx] ?? name}
               </option>
             ))}
           </select>
@@ -846,7 +837,7 @@ function ImportBinModal({
           </div>
         </div>
 
-        <InlineError message={error} locale={locale} verbatimCpp={false} />
+        <InlineError message={error} locale={locale} />
 
         <div className="pt-2 flex items-center justify-end gap-2">
           <button
@@ -914,7 +905,7 @@ export default function LibraryDialogs(props: LibraryDialogsProps) {
           closeLabel={t.common.closeDialog}
           onClose={props.onClose}
         >
-          <p className="text-sm text-slate-700 dark:text-slate-200">{dialog.question}</p>
+          <p className="text-sm text-slate-700 dark:text-slate-200">{translateCoreMessage(dialog.question, locale)}</p>
           <div className="pt-5 flex items-center justify-end gap-2">
             <button
               type="button"

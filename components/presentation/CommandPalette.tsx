@@ -15,6 +15,7 @@ import {
   SLIDE_DEFINITIONS,
 } from "@/lib/presentation/architectureData";
 import { ParsedFunction } from "@/lib/presentation/types";
+import { useModalFocus } from "@/components/useModalFocus";
 
 interface CommandPaletteProps {
   open: boolean;
@@ -82,6 +83,8 @@ export default function CommandPalette({
   const [activeIdx, setActiveIdx] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  useModalFocus(open, panelRef);
 
   useEffect(() => {
     if (open) {
@@ -226,9 +229,11 @@ export default function CommandPalette({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -10, scale: 0.98 }}
             transition={{ duration: 0.15 }}
+            ref={panelRef}
             role="dialog"
             aria-modal="true"
             aria-label="Быстрый поиск по 162 функциям, слайдам и сценариям"
+            tabIndex={-1}
             className="w-full max-w-2xl rounded-xl border border-slate-700 bg-[#0F172A] shadow-2xl overflow-hidden"
           >
             {/* Search input row */}
@@ -240,6 +245,14 @@ export default function CommandPalette({
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Поиск среди 162 функций C++, 10 слайдов и 6 сценариев (напр. mergeRuns, CRC, WAL)…"
+                role="combobox"
+                aria-expanded="true"
+                aria-controls="command-palette-list"
+                aria-autocomplete="list"
+                aria-activedescendant={
+                  results.length > 0 ? "command-palette-option-" + activeIdx : undefined
+                }
+                data-autofocus=""
                 className="flex-1 bg-transparent text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none"
               />
               <button
@@ -255,6 +268,9 @@ export default function CommandPalette({
             {/* Results list */}
             <div
               ref={listRef}
+              id="command-palette-list"
+              role="listbox"
+              aria-label="Результаты поиска"
               className="max-h-[380px] overflow-y-auto divide-y divide-slate-800/70"
             >
               {results.length === 0 ? (
@@ -272,10 +288,12 @@ export default function CommandPalette({
                 results.map((item, idx) => {
                   const selected = idx === activeIdx;
                   return (
-                    <button
+                    <div
                       key={item.id}
+                      id={"command-palette-option-" + idx}
                       data-idx={idx}
-                      type="button"
+                      role="option"
+                      aria-selected={selected}
                       onMouseEnter={() => setActiveIdx(idx)}
                       onClick={() => executeItem(item)}
                       className={`w-full text-left px-4 py-2.5 flex items-center justify-between gap-3 transition-colors cursor-pointer ${
@@ -325,7 +343,7 @@ export default function CommandPalette({
                           />
                         )}
                       </div>
-                    </button>
+                    </div>
                   );
                 })
               )}

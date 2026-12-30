@@ -336,6 +336,10 @@ export default function ReadersPane(props: ReadersPaneProps) {
         </div>
       </div>
 
+      <p className="md:hidden px-3 py-1 text-[11px] text-slate-500 dark:text-slate-400 border-b border-slate-100 dark:border-slate-800">
+        {t.scrollHint}
+      </p>
+
       {/* High-density scrollable table */}
       <div
         ref={scrollRef}
@@ -446,8 +450,8 @@ export default function ReadersPane(props: ReadersPaneProps) {
                 const bookTitle = hasLoan
                   ? props.isbnToTitle.get(reader.loan.bookIsbn) ?? reader.loan.bookIsbn
                   : t.common.none;
-                const borrowedStr = formatDate(reader.loan.borrowed);
-                const returnStr = formatDate(reader.loan.returned);
+                const borrowedStr = hasLoan ? formatDate(reader.loan.borrowed) : t.common.none;
+                const returnStr = hasLoan ? formatDate(reader.loan.returned) : t.common.none;
                 return (
                   <tr
                     key={reader.code}

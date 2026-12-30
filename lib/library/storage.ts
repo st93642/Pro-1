@@ -4,6 +4,7 @@ const PREFIX = "project1_library_manager_v1";
 const ACTIVE_DATASET_KEY = `${PREFIX}:active_dataset`;
 const THEME_KEY = `${PREFIX}:theme`;
 const LOCALE_KEY = `${PREFIX}:locale`;
+export const LOCALE_COOKIE = `${PREFIX}_locale`;
 
 function datasetKey(id: DatasetId): string {
   return `${PREFIX}:dataset:${id}`;
@@ -84,11 +85,21 @@ export function saveStoredTheme(theme: "light" | "dark"): void {
   }
 }
 
+function readLocaleCookie(): string | null {
+  const match = document.cookie.match(new RegExp("(?:^|; )" + LOCALE_COOKIE + "=(en|ru)(?:;|$)"));
+  return match ? match[1] : null;
+}
+
 export function loadStoredLocale(): "en" | "ru" {
   if (typeof window === "undefined") return "en";
-  const saved = window.localStorage.getItem(LOCALE_KEY);
-  if (saved === "ru" || saved === "en") return saved;
-  return "en";
+  let saved: string | null = null;
+  try {
+    saved = window.localStorage.getItem(LOCALE_KEY);
+  } catch {
+    saved = null;
+  }
+  if (saved !== "ru" && saved !== "en") saved = readLocaleCookie();
+  return saved === "ru" ? "ru" : "en";
 }
 
 export function saveStoredLocale(locale: "en" | "ru"): void {
@@ -98,6 +109,7 @@ export function saveStoredLocale(locale: "en" | "ru"): void {
   } catch {
     // Ignore
   }
+  document.cookie = LOCALE_COOKIE + "=" + locale + "; path=/; max-age=31536000; samesite=lax";
 }
 
 export function downloadBinaryFile(fileName: string, bytes: Uint8Array): void {

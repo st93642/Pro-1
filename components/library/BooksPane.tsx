@@ -17,7 +17,6 @@ import {
   BookDeleteKey,
   BookFilterKind,
   BookSortKey,
-  GENRE_NAMES,
 } from "@/lib/library/types";
 import { formatPrice } from "@/lib/library/textUtils";
 import { DEMO_STRINGS, DemoLocale } from "@/lib/library/i18n";
@@ -340,6 +339,10 @@ export default function BooksPane(props: BooksPaneProps) {
         </div>
       </div>
 
+      <p className="md:hidden px-3 py-1 text-[11px] text-slate-500 dark:text-slate-400 border-b border-slate-100 dark:border-slate-800">
+        {t.scrollHint}
+      </p>
+
       {/* High-density scrollable table */}
       <div
         ref={scrollRef}
@@ -483,7 +486,7 @@ export default function BooksPane(props: BooksPaneProps) {
                       {formatPrice(book.priceCents)} EUR
                     </td>
                     <td className="px-3 text-xs text-slate-600 dark:text-slate-300 whitespace-nowrap truncate max-w-[144px]">
-                      {GENRE_NAMES[book.genre] ?? "Unknown"}
+                      {t.genres[book.genre] ?? t.unknownGenre}
                     </td>
                   </tr>
                 );

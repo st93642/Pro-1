@@ -99,7 +99,7 @@ const CRASH_POINTS: CrashPoint[] = [
     journalState: "removed",
     replacedCount: 2,
     recoveryRu:
-      "library.journal отсутствует — обычный быстрый запуск: readTable() читает books.bin и readers.bin, а checkLoaded() проверяет целостность ссылок и инварианты.",
+      "library.journal отсутствует, обычный быстрый запуск: readTable() читает books.bin и readers.bin, а checkLoaded() проверяет целостность ссылок и инварианты.",
     discardRu: "Несохранённых изменений нет.",
   },
 ];

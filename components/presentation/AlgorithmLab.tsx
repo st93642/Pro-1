@@ -101,7 +101,7 @@ function compareDateVal(a: SampleDate, b: SampleDate): number {
 }
 
 function formatDateVal(d: SampleDate): string {
-  if (isEmptyDateVal(d)) return "00.00.0000";
+  if (isEmptyDateVal(d)) return "none";
   return `${String(d.day).padStart(2, "0")}.${String(d.month).padStart(2, "0")}.${d.year}`;
 }
 
@@ -127,12 +127,12 @@ function parseCppDateInput(raw: string): {
   const day = Number(m[1]);
   const month = Number(m[2]);
   const year = Number(m[3]);
-  if (year < 1900 || year > 2027 || month < 1 || month > 12) {
+  if (year < 1900 || year > 9999 || month < 1 || month > 12) {
     return {
       ok: false,
       empty: false,
       date: { year: 0, month: 0, day: 0 },
-      errorRu: `isValidDate("${trimmed}") == false: год вне 1900..2027 или месяц вне 1..12`,
+      errorRu: `isValidDate("${trimmed}") == false: год вне 1900..9999 или месяц вне 1..12`,
     };
   }
   const leap = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
@@ -196,7 +196,7 @@ function buildMergeSortTrace(items: SortItem[], descending: boolean): MergeStepF
     scratch: [...scratch],
     explanationRu:
       "Исходный индексный массив BookView.indexes = [0, 1, 2, 3]. Сами 148-байтные структуры Book в памяти не перемещаются.",
-    formulaStr: "sortIndexes(indexes, scratch, 0, 4, cmp)",
+    formulaStr: "sortIndexes(indexes, 4, scratch, cmp)",
   });
 
   function sortRange(left: number, right: number) {
@@ -312,7 +312,8 @@ export default function AlgorithmLab({
   const [titleQuery, setTitleQuery] = useState("A");
   const [minPrice, setMinPrice] = useState("0.00");
   const [maxPrice, setMaxPrice] = useState("40.00");
-  const [readerTextQuery, setReaderTextQuery] = useState("");
+  const [readerSurnameQuery, setReaderSurnameQuery] = useState("");
+  const [readerNameQuery, setReaderNameQuery] = useState("");
   const [dateFromStr, setDateFromStr] = useState("01.11.2026");
   const [dateToStr, setDateToStr] = useState("10.11.2026");
 
@@ -351,7 +352,7 @@ export default function AlgorithmLab({
   // =================== MODE 1: SEARCH & FILTER ===================
   if (mode === "search") {
     const parsePriceBound = (raw: string, fallback: number): { ok: boolean; value: number } => {
-      const trimmed = raw.trim().replace(",", ".");
+      const trimmed = raw.trim();
       if (trimmed === "") return { ok: true, value: fallback };
       if (!/^\d+(\.\d{1,2})?$/.test(trimmed)) return { ok: false, value: NaN };
       const cents = Math.round(Number(trimmed) * 100);
@@ -365,7 +366,7 @@ export default function AlgorithmLab({
       : !parsedMax.ok
         ? "Верхняя граница не распознана parsePrice() (формат: 40.00)"
         : parsedMin.value > parsedMax.value
-          ? "Нижняя граница больше верхней — parseBounds() отклоняет диапазон"
+          ? "Нижняя граница больше верхней, поэтому parseBounds() отклоняет диапазон"
           : null;
 
     const minCents = parsedMin.ok ? parsedMin.value : -2147483648;
@@ -394,15 +395,15 @@ export default function AlgorithmLab({
         : !parsedFrom.empty &&
             !parsedTo.empty &&
             compareDateVal(parsedFrom.date, parsedTo.date) > 0
-          ? "Дата «От» позже даты «До» — parseDateBounds() отклоняет интервал"
+          ? "Дата «От» позже даты «До», поэтому parseDates() отклоняет интервал"
           : null;
 
-    const foldedReaderQuery = readerTextQuery.trim().toLowerCase();
+    const foldedSurname = readerSurnameQuery.trim().toLowerCase();
+    const foldedName = readerNameQuery.trim().toLowerCase();
     const evaluatedReaders = DEMO_READERS.map((reader) => {
       const textOk =
-        foldedReaderQuery === "" ||
-        reader.surname.toLowerCase().includes(foldedReaderQuery) ||
-        reader.name.toLowerCase().includes(foldedReaderQuery);
+        reader.surname.toLowerCase().includes(foldedSurname) &&
+        reader.name.toLowerCase().includes(foldedName);
       const hasLoan = !isEmptyDateVal(reader.borrowed);
       let dateOk = true;
       let dateReasonRu = "Диапазон пуст (все проходят)";
@@ -412,7 +413,7 @@ export default function AlgorithmLab({
       } else if (hasDateConstraint) {
         if (!hasLoan) {
           dateOk = false;
-          dateReasonRu = "loan.borrowed == 00.00.0000 → исключён";
+          dateReasonRu = "loan.borrowed пустая (none), читатель исключён";
         } else if (
           !parsedFrom.empty &&
           compareDateVal(reader.borrowed, parsedFrom.date) < 0
@@ -608,7 +609,8 @@ export default function AlgorithmLab({
                 <button
                   type="button"
                   onClick={() => {
-                    setReaderTextQuery("");
+                    setReaderSurnameQuery("");
+                    setReaderNameQuery("");
                     setDateFromStr("01.11.2026");
                     setDateToStr("10.11.2026");
                   }}
@@ -619,18 +621,20 @@ export default function AlgorithmLab({
                 <button
                   type="button"
                   onClick={() => {
-                    setReaderTextQuery("");
+                    setReaderSurnameQuery("");
+                    setReaderNameQuery("");
                     setDateFromStr("01.11.2026");
                     setDateToStr("04.11.2026");
                   }}
                   className="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 transition-colors cursor-pointer"
                 >
-                  01–04.11 (только R01)
+                  01.11-04.11 (только R01)
                 </button>
                 <button
                   type="button"
                   onClick={() => {
-                    setReaderTextQuery("");
+                    setReaderSurnameQuery("");
+                    setReaderNameQuery("");
                     setDateFromStr("");
                     setDateToStr("");
                   }}
@@ -641,7 +645,8 @@ export default function AlgorithmLab({
                 <button
                   type="button"
                   onClick={() => {
-                    setReaderTextQuery("");
+                    setReaderSurnameQuery("");
+                    setReaderNameQuery("");
                     setDateFromStr("15.11.2026");
                     setDateToStr("01.11.2026");
                   }}
@@ -652,7 +657,8 @@ export default function AlgorithmLab({
                 <button
                   type="button"
                   onClick={() => {
-                    setReaderTextQuery("");
+                    setReaderSurnameQuery("");
+                    setReaderNameQuery("");
                     setDateFromStr("29.02.2026");
                     setDateToStr("");
                   }}
@@ -663,14 +669,24 @@ export default function AlgorithmLab({
               </div>
 
               {/* Reader filter inputs */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                 <label className="space-y-1">
-                  <span className="text-xs text-slate-400">Фамилия / имя</span>
+                  <span className="text-xs text-slate-400">Фамилия</span>
                   <input
                     type="text"
-                    value={readerTextQuery}
-                    onChange={(e) => setReaderTextQuery(e.target.value)}
+                    value={readerSurnameQuery}
+                    onChange={(e) => setReaderSurnameQuery(e.target.value)}
                     placeholder="Напр. Ozols"
+                    className="w-full rounded-md bg-[#0B1120] border border-slate-700 px-3 py-1.5 text-sm font-mono text-slate-100 focus:border-sky-400 focus:outline-none"
+                  />
+                </label>
+                <label className="space-y-1">
+                  <span className="text-xs text-slate-400">Имя</span>
+                  <input
+                    type="text"
+                    value={readerNameQuery}
+                    onChange={(e) => setReaderNameQuery(e.target.value)}
+                    placeholder="Напр. Janis"
                     className="w-full rounded-md bg-[#0B1120] border border-slate-700 px-3 py-1.5 text-sm font-mono text-slate-100 focus:border-sky-400 focus:outline-none"
                   />
                 </label>
@@ -742,7 +758,7 @@ export default function AlgorithmLab({
                       <span className="font-mono text-[11px] text-slate-400 tabular-nums">
                         {hasLoan
                           ? `выдача ${formatDateVal(reader.borrowed)} → ${formatDateVal(reader.returned)}`
-                          : "без активной выдачи (00.00.0000)"}
+                          : "без активной выдачи (none)"}
                       </span>
                     </div>
                     <div className="flex items-center gap-2.5 font-mono text-[11px] shrink-0">
@@ -1102,7 +1118,7 @@ export default function AlgorithmLab({
     {
       read: 4,
       write: 3,
-      arr: ["44.61 € (ост.)", "38.72 € (ост.)", "33.05 € (ост.)", "— хвост —", "— хвост —"],
+      arr: ["44.61 € (ост.)", "38.72 € (ост.)", "33.05 € (ост.)", "хвост", "хвост"],
       noteRu: "read=4 (Capitalist Realism, 33.05 €): копируем books[4] в books[2], write → 3. Финал: bookCount = 3. Один проход O(n)!",
     },
   ];
