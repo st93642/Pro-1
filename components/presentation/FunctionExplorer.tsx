@@ -1,10 +1,11 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   AlertCircle,
   ArrowDownLeft,
   ArrowUpRight,
+  ChevronRight,
   Code2,
   FileCode2,
   Search,
@@ -13,6 +14,7 @@ import {
 } from "lucide-react";
 import { LAYER_META } from "@/lib/presentation/architectureData";
 import { FileSummaryDoc, ParsedFunction } from "@/lib/presentation/types";
+import { renderHighlightedTokens, tokenizeCppLines } from "./cppHighlight";
 import { renderFormattedBlock, renderInlineFormatted } from "./inlineFormat";
 
 interface FunctionExplorerProps {
@@ -22,14 +24,46 @@ interface FunctionExplorerProps {
   onClearRequestedTarget: () => void;
 }
 
+interface FunctionSourceEntry {
+  file: string;
+  startLine: number;
+  endLine: number;
+  code: string;
+  comments: Record<string, string>;
+}
+
+type FunctionSourceMap = Record<string, FunctionSourceEntry>;
+
+let cachedSourceMap: FunctionSourceMap | null = null;
+let pendingSourceLoad: Promise<FunctionSourceMap> | null = null;
+
+function loadFunctionSources(): Promise<FunctionSourceMap> {
+  if (cachedSourceMap) {
+    return Promise.resolve(cachedSourceMap);
+  }
+  if (!pendingSourceLoad) {
+    pendingSourceLoad = import("@/lib/presentation/functionSource.json").then(
+      (mod) => {
+        const data = (mod.default ?? mod) as FunctionSourceMap;
+        cachedSourceMap = data;
+        return data;
+      }
+    );
+  }
+  return pendingSourceLoad;
+}
+
 function renderFormattedText(text: string): React.ReactNode {
   const lines = text.split("\n").filter((l) => l.trim().length > 0);
-  const isBulletList = lines.length > 0 && lines.every((l) => /^[-*]\s+/.test(l.trim()));
+  const isBulletList =
+    lines.length > 0 && lines.every((l) => /^[-*]\s+/.test(l.trim()));
   if (isBulletList) {
     return (
       <ul className="space-y-1.5 list-disc pl-4">
         {lines.map((line, i) => (
-          <li key={i}>{renderInlineFormatted(line.trim().replace(/^[-*]\s+/, ""))}</li>
+          <li key={i}>
+            {renderInlineFormatted(line.trim().replace(/^[-*]\s+/, ""))}
+          </li>
         ))}
       </ul>
     );
@@ -39,6 +73,69 @@ function renderFormattedText(text: string): React.ReactNode {
       {lines.map((line, i) => (
         <p key={i}>{renderInlineFormatted(line.trim())}</p>
       ))}
+    </div>
+  );
+}
+
+interface FunctionSourceBlockProps {
+  entry: FunctionSourceEntry;
+}
+
+function FunctionSourceBlock({ entry }: FunctionSourceBlockProps) {
+  const tokenizedLines = useMemo(() => tokenizeCppLines(entry.code), [entry.code]);
+  const rawLines = useMemo(() => entry.code.split("\n"), [entry.code]);
+  const hasComments = Object.keys(entry.comments).length > 0;
+
+  return (
+    <div className="border-t border-slate-800 bg-[#0B1120]">
+      <div className="px-3 py-1.5 border-b border-slate-800/80 bg-[#0F172A]/80 flex flex-wrap items-center justify-between gap-2 text-[10px]">
+        <span className="font-mono text-slate-400">
+          {entry.file} · строки {entry.startLine}-{entry.endLine}
+        </span>
+        {hasComments && (
+          <span className="italic text-amber-300/90">
+            {"// пояснения к коду"}
+          </span>
+        )}
+      </div>
+
+      <div
+        className="max-h-[360px] overflow-y-auto overflow-x-auto print:max-h-none print:overflow-visible"
+        style={{ tabSize: 4 }}
+      >
+        <div className="py-2 font-mono text-[11px] leading-relaxed min-w-full w-max">
+          {rawLines.map((_, idx) => {
+            const comment = entry.comments[String(idx)];
+            const lineNum = entry.startLine + idx;
+            return (
+              <React.Fragment key={idx}>
+                {comment && (
+                  <div
+                    data-added-comment="true"
+                    className="mx-2 my-1 px-2.5 py-1 rounded-r border-l-2 border-amber-400/60 bg-amber-500/[0.07] font-sans italic text-[11px] leading-snug text-amber-200/95 whitespace-normal max-w-[44ch] sm:max-w-[56ch]"
+                  >
+                    {"// "}{comment}
+                  </div>
+                )}
+                <div className="flex px-2 hover:bg-slate-800/35">
+                  <span
+                    className="w-9 shrink-0 select-none text-right pr-3 text-slate-600 tabular-nums"
+                    aria-hidden="true"
+                  >
+                    {lineNum}
+                  </span>
+                  <code
+                    data-source-line="true"
+                    className="whitespace-pre text-slate-200"
+                  >
+                    {renderHighlightedTokens(tokenizedLines[idx] ?? [])}
+                  </code>
+                </div>
+              </React.Fragment>
+            );
+          })}
+        </div>
+      </div>
     </div>
   );
 }
@@ -53,6 +150,44 @@ export default function FunctionExplorer({
   const [selectedFile, setSelectedFile] = useState<string>("all");
   const [selectedId, setSelectedId] = useState<string>(
     functions[0]?.id ?? ""
+  );
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [sourceMap, setSourceMap] = useState<FunctionSourceMap | null>(
+    cachedSourceMap
+  );
+  const [sourceLoading, setSourceLoading] = useState(false);
+  const [sourceError, setSourceError] = useState<string | null>(null);
+
+  const ensureSourcesLoaded = useCallback(() => {
+    if (cachedSourceMap) {
+      setSourceMap(cachedSourceMap);
+      return;
+    }
+    setSourceLoading(true);
+    setSourceError(null);
+    loadFunctionSources()
+      .then((data) => {
+        setSourceMap(data);
+        setSourceLoading(false);
+      })
+      .catch(() => {
+        setSourceError("Не удалось загрузить исходный код функции.");
+        setSourceLoading(false);
+      });
+  }, []);
+
+  const handleToggleFunction = useCallback(
+    (id: string) => {
+      setSelectedId(id);
+      setExpandedId((prev) => {
+        const next = prev === id ? null : id;
+        if (next !== null) {
+          ensureSourcesLoaded();
+        }
+        return next;
+      });
+    },
+    [ensureSourcesLoaded]
   );
 
   // Lookup maps so clicking any `Вызывает` or `Вызывается из` token resolves cleanly
@@ -211,15 +346,15 @@ export default function FunctionExplorer({
 
       {/* Master-Detail Explorer */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-        {/* Left: Function list */}
-        <div className="lg:col-span-4 rounded-xl border border-slate-700/70 bg-[#111C33] overflow-hidden flex flex-col max-h-[360px] lg:max-h-none lg:h-[580px]">
-          <div className="px-3.5 py-2.5 border-b border-slate-800 bg-[#0F172A] text-xs font-semibold text-slate-300 flex items-center justify-between">
+        {/* Left: Function list with inline source accordion */}
+        <div className="lg:col-span-5 rounded-xl border border-slate-700/70 bg-[#111C33] overflow-hidden flex flex-col max-h-[65vh] sm:max-h-[70vh] lg:max-h-none lg:h-[clamp(620px,75vh,860px)] print:max-h-none print:h-auto">
+          <div className="px-3.5 py-2.5 border-b border-slate-800 bg-[#0F172A] text-xs font-semibold text-slate-300 flex items-center justify-between gap-2">
             <span>Функции MANPAGE_RU.md</span>
             <span className="font-mono text-slate-400 tabular-nums">
               {filteredFunctions.length}
             </span>
           </div>
-          <div className="flex-1 overflow-y-auto divide-y divide-slate-800/70">
+          <div className="flex-1 overflow-y-auto divide-y divide-slate-800/70 print:overflow-visible">
             {filteredFunctions.length === 0 ? (
               <div className="p-6 text-center text-xs text-slate-400">
                 По запросу «{search}» функции не найдены.
@@ -227,35 +362,68 @@ export default function FunctionExplorer({
             ) : (
               filteredFunctions.map((fn) => {
                 const isSel = fn.id === activeFn.id;
+                const isExpanded = expandedId === fn.id;
                 const layer = LAYER_META[fn.layer];
                 const shortFile = fn.file.split("/").pop();
+                const panelId = `fn-source-${fn.id}`;
+                const sourceEntry = sourceMap?.[fn.id];
+
                 return (
-                  <button
-                    key={fn.id}
-                    type="button"
-                    onClick={() => setSelectedId(fn.id)}
-                    className={`w-full text-left px-3.5 py-2.5 transition-colors cursor-pointer ${
-                      isSel
-                        ? "bg-sky-500/15 text-slate-50"
-                        : "hover:bg-slate-800/60 text-slate-300"
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span
-                        className={`font-mono text-xs font-semibold truncate ${
-                          isSel ? "text-sky-300" : "text-slate-100"
-                        }`}
-                      >
-                        {fn.name}
-                      </span>
-                      <span className={`text-[10px] font-medium shrink-0 ${layer.textClass}`}>
-                        {shortFile}
-                      </span>
-                    </div>
-                    <p className="text-[11px] text-slate-400 mt-0.5 line-clamp-1">
-                      {fn.summary.replace(/`/g, "")}
-                    </p>
-                  </button>
+                  <div key={fn.id}>
+                    <button
+                      type="button"
+                      aria-expanded={isExpanded}
+                      aria-controls={panelId}
+                      onClick={() => handleToggleFunction(fn.id)}
+                      className={`w-full text-left px-3.5 py-2.5 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-sky-400 focus-visible:-outline-offset-2 ${
+                        isSel
+                          ? "bg-sky-500/15 text-slate-50"
+                          : "hover:bg-slate-800/60 text-slate-300"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="flex items-center gap-1.5 min-w-0">
+                          <ChevronRight
+                            className={`w-3.5 h-3.5 shrink-0 transition-transform duration-150 ${
+                              isExpanded
+                                ? "rotate-90 text-sky-400"
+                                : "text-slate-500"
+                            }`}
+                            aria-hidden="true"
+                          />
+                          <span
+                            className={`font-mono text-xs font-semibold truncate ${
+                              isSel ? "text-sky-300" : "text-slate-100"
+                            }`}
+                          >
+                            {fn.name}
+                          </span>
+                        </span>
+                        <span className={`text-[10px] font-medium shrink-0 ${layer.textClass}`}>
+                          {shortFile}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-slate-400 mt-0.5 pl-5 line-clamp-1">
+                        {fn.summary.replace(/`/g, "")}
+                      </p>
+                    </button>
+
+                    {isExpanded && (
+                      <div id={panelId} role="region" aria-label={`Исходный код ${fn.name}`}>
+                        {sourceEntry ? (
+                          <FunctionSourceBlock entry={sourceEntry} />
+                        ) : sourceLoading ? (
+                          <div className="px-4 py-3 border-t border-slate-800 bg-[#0B1120] text-xs text-slate-400">
+                            Загрузка исходного кода...
+                          </div>
+                        ) : (
+                          <div className="px-4 py-3 border-t border-slate-800 bg-[#0B1120] text-xs text-rose-300">
+                            {sourceError ?? "Исходный код для этой функции не найден."}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
                 );
               })
             )}
@@ -263,7 +431,7 @@ export default function FunctionExplorer({
         </div>
 
         {/* Right: Detailed Function Reference + Clickable Call Graph */}
-        <article className="lg:col-span-8 rounded-xl border border-slate-700/70 bg-[#111C33] p-5 space-y-4 lg:h-[580px] lg:overflow-y-auto">
+        <article className="lg:col-span-7 rounded-xl border border-slate-700/70 bg-[#111C33] p-5 space-y-4 lg:h-[clamp(620px,75vh,860px)] lg:overflow-y-auto print:h-auto print:overflow-visible">
           {/* Header */}
           <div className="flex flex-wrap items-start justify-between gap-2 border-b border-slate-800 pb-3">
             <div>

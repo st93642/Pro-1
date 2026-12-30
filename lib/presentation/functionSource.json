@@ -1,0 +1,1543 @@
+{
+  "src_core_dataTypes_h__isEmptyDate": {
+    "file": "src/core/dataTypes.h",
+    "startLine": 65,
+    "endLine": 68,
+    "code": "inline bool isEmptyDate(Date date)\n{\n\treturn date.year == 0 && date.month == 0 && date.day == 0;\n}",
+    "comments": {
+      "2": "Нулевая дата кодирует отсутствие значения (например, у читателя без выдачи)."
+    }
+  },
+  "src_core_dataTypes_h__compareDate": {
+    "file": "src/core/dataTypes.h",
+    "startLine": 70,
+    "endLine": 77,
+    "code": "inline int32_t compareDate(Date left, Date right)\n{\n\tif (left.year != right.year)\n\t\treturn (left.year > right.year) - (left.year < right.year);\n\tif (left.month != right.month)\n\t\treturn (left.month > right.month) - (left.month < right.month);\n\treturn (left.day > right.day) - (left.day < right.day);\n}",
+    "comments": {
+      "2": "Сравнение по убыванию значимости полей: год, затем месяц, затем день.",
+      "6": "Выражение (a > b) - (a < b) даёт -1, 0 или 1 без переполнения."
+    }
+  },
+  "src_core_dataTypes_h__Range::Range": {
+    "file": "src/core/dataTypes.h",
+    "startLine": 101,
+    "endLine": 102,
+    "code": "\tRange() : from(INT32_MIN), to(INT32_MAX) {}\n\tRange(int32_t fromValue, int32_t toValue) : from(fromValue), to(toValue) {}",
+    "comments": {
+      "0": "Без аргументов диапазон открыт на весь int32_t.",
+      "1": "Явно задаёт нижнюю и верхнюю границы включительно."
+    }
+  },
+  "src_core_dataTypes_h__Range::contains": {
+    "file": "src/core/dataTypes.h",
+    "startLine": 104,
+    "endLine": 107,
+    "code": "\tbool contains(int32_t value) const\n\t{\n\t\treturn value >= from && value <= to;\n\t}",
+    "comments": {
+      "2": "Проверяет попадание значения в замкнутый интервал [from, to]."
+    }
+  },
+  "src_core_dataTypes_h__Range::limited": {
+    "file": "src/core/dataTypes.h",
+    "startLine": 109,
+    "endLine": 112,
+    "code": "\tbool limited() const\n\t{\n\t\treturn from != INT32_MIN || to != INT32_MAX;\n\t}",
+    "comments": {
+      "2": "Истина, если ограничена хотя бы одна сторона диапазона."
+    }
+  },
+  "src_core_dataTypes_h__DateRange::DateRange": {
+    "file": "src/core/dataTypes.h",
+    "startLine": 120,
+    "endLine": 121,
+    "code": "\tDateRange() : from{}, to{} {}\n\tDateRange(Date fromValue, Date toValue) : from(fromValue), to(toValue) {}",
+    "comments": {
+      "0": "Пустые границы означают отсутствие фильтра по дате.",
+      "1": "Сохраняет переданные начальную и конечную даты."
+    }
+  },
+  "src_core_dataTypes_h__DateRange::contains": {
+    "file": "src/core/dataTypes.h",
+    "startLine": 123,
+    "endLine": 127,
+    "code": "\tbool contains(Date value) const\n\t{\n\t\treturn (isEmptyDate(from) || compareDate(value, from) >= 0) &&\n\t\t\t   (isEmptyDate(to) || compareDate(value, to) <= 0);\n\t}",
+    "comments": {
+      "2": "Пустая граница не ограничивает выборку, непустая проверяется включительно."
+    }
+  },
+  "src_core_dataTypes_h__DateRange::limited": {
+    "file": "src/core/dataTypes.h",
+    "startLine": 129,
+    "endLine": 132,
+    "code": "\tbool limited() const\n\t{\n\t\treturn !isEmptyDate(from) || !isEmptyDate(to);\n\t}",
+    "comments": {
+      "2": "Проверяет, задана ли хотя бы одна дата в фильтре."
+    }
+  },
+  "src_core_library_h__BookView::BookView": {
+    "file": "src/core/library.h",
+    "startLine": 25,
+    "endLine": 25,
+    "code": "\tBookView() : indexes{}, count(0), filter{}, sortKey(SortByTitle), descending(false) {}",
+    "comments": {
+      "0": "Инициализирует пустой список индексов и сортировку книг по названию по возрастанию."
+    }
+  },
+  "src_core_library_h__ReaderView::ReaderView": {
+    "file": "src/core/library.h",
+    "startLine": 36,
+    "endLine": 36,
+    "code": "\tReaderView() : indexes{}, count(0), filter{}, sortKey(ReaderSortBySurname), descending(false) {}",
+    "comments": {
+      "0": "Инициализирует пустой список индексов и сортировку читателей по фамилии по возрастанию."
+    }
+  },
+  "src_core_library_cpp__isValidIsbn13": {
+    "file": "src/core/library.cpp",
+    "startLine": 15,
+    "endLine": 23,
+    "code": "static bool isValidIsbn13(const char *isbn)\n{\n\tfor (size_t i = 0; i < ISBN13_LENGTH; ++i)\n\t{\n\t\tif (!isDigit(isbn[i]))\n\t\t\treturn false;\n\t}\n\treturn isbn[ISBN13_LENGTH] == '\\0';\n}",
+    "comments": {
+      "2": "Проверяет, что первые 13 символов это цифры и сразу за ними идёт конец строки."
+    }
+  },
+  "src_core_library_cpp__isValidTextField": {
+    "file": "src/core/library.cpp",
+    "startLine": 25,
+    "endLine": 35,
+    "code": "static bool isValidTextField(const char *field, size_t capacity, const char *fieldName, char *error)\n{\n\tsize_t length = 0;\n\twhile (length < capacity && field[length] != '\\0')\n\t\t++length;\n\tif (length == capacity)\n\t\treturn failf(error, \"The %s is too long.\", fieldName);\n\tif (length == 0)\n\t\treturn failf(error, \"The %s must not be empty.\", fieldName);\n\treturn true;\n}",
+    "comments": {
+      "2": "Измеряет длину поля, не выходя за пределы буфера фиксированного размера.",
+      "5": "Отклоняет строки без завершающего нуля (слишком длинные) и пустые поля."
+    }
+  },
+  "src_core_library_cpp__libraryCheckIsbn": {
+    "file": "src/core/library.cpp",
+    "startLine": 37,
+    "endLine": 42,
+    "code": "bool libraryCheckIsbn(const char *isbn, char *error)\n{\n\tif (!isValidIsbn13(isbn))\n\t\treturn failf(error, \"The ISBN must be 13 digits.\");\n\treturn true;\n}",
+    "comments": {
+      "2": "Обёртка над isValidIsbn13 с записью текста ошибки для вызывающего кода."
+    }
+  },
+  "src_core_library_cpp__libraryCheckBookTitle": {
+    "file": "src/core/library.cpp",
+    "startLine": 44,
+    "endLine": 47,
+    "code": "bool libraryCheckBookTitle(const char *title, char *error)\n{\n\treturn isValidTextField(title, BOOK_TITLE_CAPACITY, \"book title\", error);\n}",
+    "comments": {
+      "2": "Проверяет непустоту и допустимую длину названия книги."
+    }
+  },
+  "src_core_library_cpp__validateBookFields": {
+    "file": "src/core/library.cpp",
+    "startLine": 49,
+    "endLine": 65,
+    "code": "static bool validateBookFields(const Book *book, char *error)\n{\n\tconst int32_t latestYear = CURRENT_YEAR + YEAR_AHEAD_MAX;\n\tif (!libraryCheckIsbn(book->isbn, error))\n\t\treturn false;\n\tif (!libraryCheckBookTitle(book->title, error))\n\t\treturn false;\n\tif (book->year < YEAR_MIN || book->year > latestYear)\n\t\treturn failf(error, \"The publication year must be from %d to %d.\", (int)YEAR_MIN,\n\t\t\t\t\t (int)latestYear);\n\tif (book->priceCents < 0 || book->priceCents > PRICE_CENTS_MAX)\n\t\treturn failf(error, \"The price must be from 0.00 to %s.\",\n\t\t\t\t\t formatPrice(PRICE_CENTS_MAX).c_str());\n\tif ((unsigned)book->genre >= GENRE_COUNT)\n\t\treturn failf(error, \"The book genre is invalid.\");\n\treturn true;\n}",
+    "comments": {
+      "3": "Последовательно проверяет ISBN, название, допустимый год издания, цену в центах и код жанра.",
+      "13": "Приведение к unsigned отсекает одновременно отрицательные значения и выход за GENRE_COUNT."
+    }
+  },
+  "src_core_library_cpp__bookMatches": {
+    "file": "src/core/library.cpp",
+    "startLine": 67,
+    "endLine": 71,
+    "code": "static bool bookMatches(const Book *book, const BookFilter *filter)\n{\n\treturn containsFolded(book->title, filter->title.c_str()) &&\n\t\t   filter->years.contains(book->year) && filter->prices.contains(book->priceCents);\n}",
+    "comments": {
+      "2": "Книга проходит фильтр, если совпадают подстрока названия и оба диапазона (год и цена)."
+    }
+  },
+  "src_core_library_cpp__compareBookIndexes": {
+    "file": "src/core/library.cpp",
+    "startLine": 73,
+    "endLine": 83,
+    "code": "static int32_t compareBookIndexes(const Library *library, size_t left, size_t right,\n\t\t\t\t\t\t\t\t  BookSortKey key)\n{\n\tconst Book *a = &library->books[left];\n\tconst Book *b = &library->books[right];\n\tif (key == SortByYear)\n\t\treturn compareInt32(a->year, b->year);\n\tif (key == SortByPrice)\n\t\treturn compareInt32(a->priceCents, b->priceCents);\n\treturn compareFolded(a->title, b->title);\n}",
+    "comments": {
+      "5": "Выбирает правило сравнения по активному столбцу сортировки (год, цена или название)."
+    }
+  },
+  "src_core_library_cpp__libraryBookByIsbn": {
+    "file": "src/core/library.cpp",
+    "startLine": 85,
+    "endLine": 93,
+    "code": "const Book *libraryBookByIsbn(const Library *library, const char *isbn)\n{\n\tfor (size_t i = 0; i < library->bookCount; ++i)\n\t{\n\t\tif (strcmp(library->books[i].isbn, isbn) == 0)\n\t\t\treturn &library->books[i];\n\t}\n\treturn NULL;\n}",
+    "comments": {
+      "2": "Линейно ищет книгу с точным совпадением ISBN среди активных записей."
+    }
+  },
+  "src_core_library_cpp__bookHolder": {
+    "file": "src/core/library.cpp",
+    "startLine": 95,
+    "endLine": 105,
+    "code": "static const Reader *bookHolder(const Library *library, const char *isbn)\n{\n\tif (isbn[0] == '\\0')\n\t\treturn NULL;\n\tfor (size_t i = 0; i < library->readerCount; ++i)\n\t{\n\t\tif (strcmp(library->readers[i].loan.bookIsbn, isbn) == 0)\n\t\t\treturn &library->readers[i];\n\t}\n\treturn NULL;\n}",
+    "comments": {
+      "2": "Пустой ISBN не может быть выдан никому.",
+      "4": "Ищет читателя, в текущей выдаче которого записан указанный ISBN."
+    }
+  },
+  "src_core_library_cpp__libraryBookDeleteRefusal": {
+    "file": "src/core/library.cpp",
+    "startLine": 107,
+    "endLine": 112,
+    "code": "const char *libraryBookDeleteRefusal(const Library *library, const char *isbn)\n{\n\tif (libraryBookByIsbn(library, isbn) != NULL && bookHolder(library, isbn) != NULL)\n\t\treturn \"Cannot delete a book that is currently borrowed.\";\n\treturn NULL;\n}",
+    "comments": {
+      "2": "Запрещает удалять существующую книгу, пока она числится выданной на руки."
+    }
+  },
+  "src_core_library_cpp__libraryShownBookDeleteRefusal": {
+    "file": "src/core/library.cpp",
+    "startLine": 114,
+    "endLine": 123,
+    "code": "const char *libraryShownBookDeleteRefusal(const Library *library, const BookFilter *filter)\n{\n\tfor (size_t i = 0; i < library->bookCount; ++i)\n\t{\n\t\tconst Book *book = &library->books[i];\n\t\tif (bookMatches(book, filter) && bookHolder(library, book->isbn) != NULL)\n\t\t\treturn \"Cannot delete the shown books because at least one is borrowed.\";\n\t}\n\treturn NULL;\n}",
+    "comments": {
+      "2": "Проверяет всю отфильтрованную выборку и блокирует массовое удаление, если среди книг есть выданная."
+    }
+  },
+  "src_core_library_cpp__libraryAddBook": {
+    "file": "src/core/library.cpp",
+    "startLine": 125,
+    "endLine": 136,
+    "code": "bool libraryAddBook(Library *library, const Book *book, char *error)\n{\n\tif (!validateBookFields(book, error))\n\t\treturn false;\n\tif (libraryBookByIsbn(library, book->isbn) != NULL)\n\t\treturn failf(error, \"That ISBN already exists.\");\n\tif (library->bookCount >= MAX_BOOKS)\n\t\treturn failf(error, \"The book list is full (%d books).\", (int)MAX_BOOKS);\n\tlibrary->books[library->bookCount] = *book;\n\tlibrary->bookCount += 1;\n\treturn true;\n}",
+    "comments": {
+      "2": "Проверяет корректность полей, уникальность ISBN и наличие свободного места в массиве.",
+      "8": "Добавляет копию книги в конец массива и увеличивает счётчик."
+    }
+  },
+  "src_core_library_cpp__libraryEditBook": {
+    "file": "src/core/library.cpp",
+    "startLine": 138,
+    "endLine": 147,
+    "code": "bool libraryEditBook(Library *library, const Book *book, char *error)\n{\n\tif (!validateBookFields(book, error))\n\t\treturn false;\n\tconst Book *found = libraryBookByIsbn(library, book->isbn);\n\tif (found == NULL)\n\t\treturn failf(error, \"The book was not found.\");\n\tlibrary->books[found - library->books] = *book;\n\treturn true;\n}",
+    "comments": {
+      "2": "Проверяет новые значения полей и находит существующую запись по неизменному ISBN.",
+      "7": "Перезаписывает найденный элемент на месте по смещению указателя."
+    }
+  },
+  "src_core_library_cpp__libraryDeleteBook": {
+    "file": "src/core/library.cpp",
+    "startLine": 149,
+    "endLine": 162,
+    "code": "bool libraryDeleteBook(Library *library, const char *isbn, char *error)\n{\n\tconst Book *found = libraryBookByIsbn(library, isbn);\n\tif (found == NULL)\n\t\treturn failf(error, \"The book was not found.\");\n\tconst char *refusal = libraryBookDeleteRefusal(library, isbn);\n\tif (refusal != NULL)\n\t\treturn failf(error, \"%s\", refusal);\n\tconst size_t at = (size_t)(found - library->books);\n\tfor (size_t i = at; i + 1 < library->bookCount; ++i)\n\t\tlibrary->books[i] = library->books[i + 1];\n\tlibrary->bookCount -= 1;\n\treturn true;\n}",
+    "comments": {
+      "2": "Находит книгу и проверяет, не выдана ли она читателю.",
+      "8": "Удаляет запись сдвигом хвоста массива влево, сохраняя порядок остальных книг."
+    }
+  },
+  "src_core_library_cpp__deleteBooksMatching": {
+    "file": "src/core/library.cpp",
+    "startLine": 164,
+    "endLine": 175,
+    "code": "static size_t deleteBooksMatching(Library *library, const BookFilter *filter)\n{\n\tsize_t write = 0;\n\tfor (size_t i = 0; i < library->bookCount; ++i)\n\t{\n\t\tif (!bookMatches(&library->books[i], filter))\n\t\t\tlibrary->books[write++] = library->books[i];\n\t}\n\tconst size_t deleted = library->bookCount - write;\n\tlibrary->bookCount = write;\n\treturn deleted;\n}",
+    "comments": {
+      "2": "Уплотняет массив за один проход двумя индексами: оставляет только не попавшие под фильтр книги.",
+      "8": "Вычисляет число удалённых записей и обновляет bookCount."
+    }
+  },
+  "src_core_library_cpp__libraryDeleteShown_books": {
+    "file": "src/core/library.cpp",
+    "startLine": 177,
+    "endLine": 184,
+    "code": "bool libraryDeleteShown(Library *library, const BookFilter *filter, char *error)\n{\n\tconst char *refusal = libraryShownBookDeleteRefusal(library, filter);\n\tif (refusal != NULL)\n\t\treturn failf(error, \"%s\", refusal);\n\tdeleteBooksMatching(library, filter);\n\treturn true;\n}",
+    "comments": {
+      "2": "Атомарно проверяет всю выборку на выданные книги до начала удаления.",
+      "5": "Удаляет отфильтрованные книги только если ни одна из них не на руках."
+    }
+  },
+  "src_core_library_cpp__bookCriterion": {
+    "file": "src/core/library.cpp",
+    "startLine": 186,
+    "endLine": 196,
+    "code": "static BookFilter bookCriterion(BookDeleteKey key, const char *text, Range range)\n{\n\tBookFilter filter;\n\tif (key == BookDeleteByTitle)\n\t\tfilter.title = text;\n\telse if (key == BookDeleteByYear)\n\t\tfilter.years = range;\n\telse if (key == BookDeleteByPrice)\n\t\tfilter.prices = range;\n\treturn filter;\n}",
+    "comments": {
+      "3": "Преобразует критерий массового удаления в обычный BookFilter для повторного использования логики."
+    }
+  },
+  "src_core_library_cpp__bookCriterionOk": {
+    "file": "src/core/library.cpp",
+    "startLine": 198,
+    "endLine": 209,
+    "code": "static bool bookCriterionOk(BookDeleteKey key, const char *text, Range range, char *error)\n{\n\tif (key == BookDeleteByYear || key == BookDeleteByPrice)\n\t{\n\t\tif (!range.limited())\n\t\t\treturn failf(error, \"Enter at least one bound of the range.\");\n\t\treturn true;\n\t}\n\tif (text[0] == '\\0')\n\t\treturn failf(error, \"Enter the value that selects the records.\");\n\treturn true;\n}",
+    "comments": {
+      "2": "Для числовых ключей требует хотя бы одну границу диапазона, для текстовых непустую строку."
+    }
+  },
+  "src_core_library_cpp__libraryCountBooksBy": {
+    "file": "src/core/library.cpp",
+    "startLine": 211,
+    "endLine": 223,
+    "code": "size_t libraryCountBooksBy(const Library *library, BookDeleteKey key, const char *text, Range range)\n{\n\tif (key == BookDeleteByIsbn)\n\t\treturn libraryBookByIsbn(library, text) != NULL ? 1 : 0;\n\tconst BookFilter filter = bookCriterion(key, text, range);\n\tsize_t count = 0;\n\tfor (size_t i = 0; i < library->bookCount; ++i)\n\t{\n\t\tif (bookMatches(&library->books[i], &filter))\n\t\t\t++count;\n\t}\n\treturn count;\n}",
+    "comments": {
+      "2": "Для удаления по ISBN достаточно точного поиска одной книги.",
+      "4": "Для остальных ключей считает книги, подходящие под собранный фильтр."
+    }
+  },
+  "src_core_library_cpp__libraryDeleteBooksBy": {
+    "file": "src/core/library.cpp",
+    "startLine": 228,
+    "endLine": 247,
+    "code": "bool libraryDeleteBooksBy(Library *library, BookDeleteKey key, const char *text, Range range,\n\t\t\t\t\t\t  size_t *deleted, char *error)\n{\n\t*deleted = 0;\n\tif (!bookCriterionOk(key, text, range, error))\n\t\treturn false;\n\tif (key == BookDeleteByIsbn)\n\t{\n\t\tif (!libraryDeleteBook(library, text, error))\n\t\t\treturn false;\n\t\t*deleted = 1;\n\t\treturn true;\n\t}\n\tconst BookFilter filter = bookCriterion(key, text, range);\n\tconst char *refusal = libraryShownBookDeleteRefusal(library, &filter);\n\tif (refusal != NULL)\n\t\treturn failf(error, \"%s\", BORROWED_MATCH);\n\t*deleted = deleteBooksMatching(library, &filter);\n\treturn true;\n}",
+    "comments": {
+      "4": "Сначала проверяет, что критерий задан корректно.",
+      "6": "Удаление по ISBN делегирует одиночному libraryDeleteBook.",
+      "13": "Для групповых ключей сначала проверяет выданные книги, затем уплотняет массив."
+    }
+  },
+  "src_core_library_cpp__filterBooks": {
+    "file": "src/core/library.cpp",
+    "startLine": 249,
+    "endLine": 257,
+    "code": "static void filterBooks(const Library *library, BookView *view)\n{\n\tview->count = 0;\n\tfor (size_t i = 0; i < library->bookCount; ++i)\n\t{\n\t\tif (bookMatches(&library->books[i], &view->filter))\n\t\t\tview->indexes[view->count++] = i;\n\t}\n}",
+    "comments": {
+      "2": "Пересобирает список индексов книг, удовлетворяющих текущему фильтру представления."
+    }
+  },
+  "src_core_library_cpp__mergeRuns": {
+    "file": "src/core/library.cpp",
+    "startLine": 259,
+    "endLine": 278,
+    "code": "template <typename Compare>\nstatic void mergeRuns(size_t *indexes, size_t *scratch, size_t count, size_t mid, Compare compare)\n{\n\tfor (size_t i = 0; i < count; ++i)\n\t\tscratch[i] = indexes[i];\n\tsize_t left = 0;\n\tsize_t right = mid;\n\tsize_t at = 0;\n\twhile (left < mid && right < count)\n\t{\n\t\tif (compare(scratch[right], scratch[left]) < 0)\n\t\t\tindexes[at++] = scratch[right++];\n\t\telse\n\t\t\tindexes[at++] = scratch[left++];\n\t}\n\twhile (left < mid)\n\t\tindexes[at++] = scratch[left++];\n\twhile (right < count)\n\t\tindexes[at++] = scratch[right++];\n}",
+    "comments": {
+      "3": "Копирует сливаемый участок индексов во временный буфер scratch.",
+      "8": "Сливает две отсортированные половины; при равенстве берёт элемент слева, сохраняя устойчивость сортировки.",
+      "15": "Дописывает оставшийся хвост той половины, которая ещё не закончилась."
+    }
+  },
+  "src_core_library_cpp__sortIndexes": {
+    "file": "src/core/library.cpp",
+    "startLine": 280,
+    "endLine": 289,
+    "code": "template <typename Compare>\nstatic void sortIndexes(size_t *indexes, size_t count, size_t *scratch, Compare compare)\n{\n\tif (count < 2)\n\t\treturn;\n\tconst size_t mid = count / 2;\n\tsortIndexes(indexes, mid, scratch, compare);\n\tsortIndexes(indexes + mid, count - mid, scratch, compare);\n\tmergeRuns(indexes, scratch, count, mid, compare);\n}",
+    "comments": {
+      "3": "Базовый случай рекурсии: массив из 0 или 1 элемента уже отсортирован.",
+      "5": "Рекурсивно сортирует левую и правую половины, затем устойчиво сливает их."
+    }
+  },
+  "src_core_library_cpp__libraryRefreshView_books": {
+    "file": "src/core/library.cpp",
+    "startLine": 291,
+    "endLine": 298,
+    "code": "void libraryRefreshView(const Library *library, BookView *view)\n{\n\tconst int32_t sign = view->descending ? -1 : 1;\n\tsize_t scratch[MAX_BOOKS];\n\tfilterBooks(library, view);\n\tsortIndexes(view->indexes, view->count, scratch, [&](size_t left, size_t right)\n\t\t\t\t{ return sign * compareBookIndexes(library, left, right, view->sortKey); });\n}",
+    "comments": {
+      "4": "Сначала отбирает подходящие индексы, затем устойчиво сортирует их с учётом направления."
+    }
+  },
+  "src_core_library_cpp__libraryStatistics": {
+    "file": "src/core/library.cpp",
+    "startLine": 300,
+    "endLine": 317,
+    "code": "void libraryStatistics(const Library *library, LibraryStatistics *out)\n{\n\tmemset(out, 0, sizeof(*out));\n\tfor (size_t i = 0; i < library->readerCount; ++i)\n\t{\n\t\tconst char *isbn = library->readers[i].loan.bookIsbn;\n\t\tif (isbn[0] == '\\0')\n\t\t\tcontinue;\n\t\tconst Book *held = libraryBookByIsbn(library, isbn);\n\t\t++out->borrowedCount;\n\t\tif (held != NULL)\n\t\t\tout->borrowedCents += held->priceCents;\n\t}\n\tfor (size_t i = 0; i < library->bookCount; ++i)\n\t\tout->totalCents += library->books[i].priceCents;\n\tif (library->bookCount > 0)\n\t\tout->averageCents = out->totalCents / (int32_t)library->bookCount;\n}",
+    "comments": {
+      "2": "Обнуляет структуру статистики перед подсчётом.",
+      "3": "Считает количество выданных книг и суммарную стоимость тех, что найдены в каталоге.",
+      "13": "Суммирует цены всех книг и вычисляет среднюю цену в центах при непустом каталоге."
+    }
+  },
+  "src_core_library_cpp__validateReaderFields": {
+    "file": "src/core/library.cpp",
+    "startLine": 319,
+    "endLine": 341,
+    "code": "static bool validateReaderFields(const Reader *reader, char *error)\n{\n\tconst Loan *loan = &reader->loan;\n\tif (!isValidTextField(reader->code, READER_CODE_CAPACITY, \"reader code\", error) ||\n\t\t!isValidTextField(reader->surname, READER_SURNAME_CAPACITY, \"reader surname\", error) ||\n\t\t!isValidTextField(reader->name, READER_NAME_CAPACITY, \"reader name\", error))\n\t\treturn false;\n\tif (loan->bookIsbn[0] == '\\0')\n\t{\n\t\tif (!isEmptyDate(loan->borrowed) || !isEmptyDate(loan->returned))\n\t\t\treturn failf(error, \"A reader without a borrowed book must not have loan dates.\");\n\t\treturn true;\n\t}\n\tif (!isValidIsbn13(loan->bookIsbn))\n\t\treturn failf(error, \"The ISBN must be 13 digits.\");\n\tif (!isValidDate(loan->borrowed))\n\t\treturn failf(error, \"The date borrowed is not a valid date.\");\n\tif (!isValidDate(loan->returned))\n\t\treturn failf(error, \"The return date is not a valid date.\");\n\tif (compareDate(loan->returned, loan->borrowed) < 0)\n\t\treturn failf(error, \"The return date must not be before the date borrowed.\");\n\treturn true;\n}",
+    "comments": {
+      "3": "Проверяет обязательные текстовые поля читателя: код, фамилию и имя.",
+      "7": "Если книга не выдана, даты выдачи и возврата обязаны быть пустыми.",
+      "13": "При активной выдаче проверяет ISBN, обе даты и то, что возврат не раньше выдачи."
+    }
+  },
+  "src_core_library_cpp__libraryReaderByCode": {
+    "file": "src/core/library.cpp",
+    "startLine": 343,
+    "endLine": 351,
+    "code": "const Reader *libraryReaderByCode(const Library *library, const char *code)\n{\n\tfor (size_t i = 0; i < library->readerCount; ++i)\n\t{\n\t\tif (strcmp(library->readers[i].code, code) == 0)\n\t\t\treturn &library->readers[i];\n\t}\n\treturn NULL;\n}",
+    "comments": {
+      "2": "Линейно ищет читателя с точным совпадением кода."
+    }
+  },
+  "src_core_library_cpp__validateReaderLoan": {
+    "file": "src/core/library.cpp",
+    "startLine": 353,
+    "endLine": 366,
+    "code": "static bool validateReaderLoan(const Library *library, const Reader *reader, const Reader *self,\n\t\t\t\t\t\t\t   char *error)\n{\n\tconst char *isbn = reader->loan.bookIsbn;\n\tif (isbn[0] != '\\0')\n\t{\n\t\tif (libraryBookByIsbn(library, isbn) == NULL)\n\t\t\treturn failf(error, \"The borrowed book does not exist.\");\n\t\tconst Reader *holder = bookHolder(library, isbn);\n\t\tif (holder != NULL && holder != self)\n\t\t\treturn failf(error, \"That book is already borrowed by another reader.\");\n\t}\n\treturn true;\n}",
+    "comments": {
+      "6": "Проверяет, что выданная книга существует в каталоге.",
+      "8": "Запрещает выдавать одну и ту же книгу двум разным читателям, игнорируя самого self при редактировании."
+    }
+  },
+  "src_core_library_cpp__libraryAddReader": {
+    "file": "src/core/library.cpp",
+    "startLine": 368,
+    "endLine": 381,
+    "code": "bool libraryAddReader(Library *library, const Reader *reader, char *error)\n{\n\tif (!validateReaderFields(reader, error))\n\t\treturn false;\n\tif (libraryReaderByCode(library, reader->code) != NULL)\n\t\treturn failf(error, \"That reader code already exists.\");\n\tif (!validateReaderLoan(library, reader, NULL, error))\n\t\treturn false;\n\tif (library->readerCount >= MAX_READERS)\n\t\treturn failf(error, \"The reader list is full (%d readers).\", (int)MAX_READERS);\n\tlibrary->readers[library->readerCount] = *reader;\n\tlibrary->readerCount += 1;\n\treturn true;\n}",
+    "comments": {
+      "2": "Проверяет поля читателя, уникальность кода, корректность выдачи и лимит MAX_READERS.",
+      "10": "Записывает нового читателя в конец массива и увеличивает счётчик."
+    }
+  },
+  "src_core_library_cpp__libraryEditReader": {
+    "file": "src/core/library.cpp",
+    "startLine": 383,
+    "endLine": 394,
+    "code": "bool libraryEditReader(Library *library, const Reader *reader, char *error)\n{\n\tif (!validateReaderFields(reader, error))\n\t\treturn false;\n\tconst Reader *found = libraryReaderByCode(library, reader->code);\n\tif (found == NULL)\n\t\treturn failf(error, \"The reader was not found.\");\n\tif (!validateReaderLoan(library, reader, found, error))\n\t\treturn false;\n\tlibrary->readers[found - library->readers] = *reader;\n\treturn true;\n}",
+    "comments": {
+      "2": "Проверяет поля и находит редактируемого читателя по коду.",
+      "7": "Передаёт found как self, чтобы не считать текущую выдачу этого же читателя конфликтом."
+    }
+  },
+  "src_core_library_cpp__libraryDeleteReader": {
+    "file": "src/core/library.cpp",
+    "startLine": 396,
+    "endLine": 406,
+    "code": "bool libraryDeleteReader(Library *library, const char *code, char *error)\n{\n\tconst Reader *found = libraryReaderByCode(library, code);\n\tif (found == NULL)\n\t\treturn failf(error, \"The reader was not found.\");\n\tconst size_t at = (size_t)(found - library->readers);\n\tfor (size_t i = at; i + 1 < library->readerCount; ++i)\n\t\tlibrary->readers[i] = library->readers[i + 1];\n\tlibrary->readerCount -= 1;\n\treturn true;\n}",
+    "comments": {
+      "2": "Находит читателя по коду и удаляет запись сдвигом хвоста массива влево."
+    }
+  },
+  "src_core_library_cpp__readerMatches": {
+    "file": "src/core/library.cpp",
+    "startLine": 408,
+    "endLine": 415,
+    "code": "static bool readerMatches(const Reader *reader, const ReaderFilter *filter)\n{\n\tconst DateRange *dates = &filter->dates;\n\treturn containsFolded(reader->surname, filter->surname.c_str()) &&\n\t\t   containsFolded(reader->name, filter->name.c_str()) &&\n\t\t   (!dates->limited() || !isEmptyDate(reader->loan.borrowed)) &&\n\t\t   dates->contains(reader->loan.borrowed);\n}",
+    "comments": {
+      "3": "Проверяет фамилию и имя по подстроке; если задан фильтр по дате выдачи, исключает читателей без выдачи."
+    }
+  },
+  "src_core_library_cpp__deleteReadersMatching": {
+    "file": "src/core/library.cpp",
+    "startLine": 417,
+    "endLine": 428,
+    "code": "static size_t deleteReadersMatching(Library *library, const ReaderFilter *filter)\n{\n\tsize_t write = 0;\n\tfor (size_t i = 0; i < library->readerCount; ++i)\n\t{\n\t\tif (!readerMatches(&library->readers[i], filter))\n\t\t\tlibrary->readers[write++] = library->readers[i];\n\t}\n\tconst size_t deleted = library->readerCount - write;\n\tlibrary->readerCount = write;\n\treturn deleted;\n}",
+    "comments": {
+      "2": "Уплотняет массив читателей за один проход, оставляя не совпавшие с фильтром записи."
+    }
+  },
+  "src_core_library_cpp__libraryDeleteShown_readers": {
+    "file": "src/core/library.cpp",
+    "startLine": 430,
+    "endLine": 434,
+    "code": "bool libraryDeleteShown(Library *library, const ReaderFilter *filter, char *)\n{\n\tdeleteReadersMatching(library, filter);\n\treturn true;\n}",
+    "comments": {
+      "2": "Удаляет всех читателей, попадающих под текущий фильтр представления."
+    }
+  },
+  "src_core_library_cpp__readerCriterion": {
+    "file": "src/core/library.cpp",
+    "startLine": 436,
+    "endLine": 446,
+    "code": "static ReaderFilter readerCriterion(ReaderDeleteKey key, const char *text, DateRange range)\n{\n\tReaderFilter filter;\n\tif (key == ReaderDeleteBySurname)\n\t\tfilter.surname = text;\n\telse if (key == ReaderDeleteByName)\n\t\tfilter.name = text;\n\telse if (key == ReaderDeleteByBorrowed)\n\t\tfilter.dates = range;\n\treturn filter;\n}",
+    "comments": {
+      "3": "Преобразует критерий удаления читателей в структуру ReaderFilter."
+    }
+  },
+  "src_core_library_cpp__readerCriterionOk": {
+    "file": "src/core/library.cpp",
+    "startLine": 448,
+    "endLine": 459,
+    "code": "static bool readerCriterionOk(ReaderDeleteKey key, const char *text, DateRange range, char *error)\n{\n\tif (key == ReaderDeleteByBorrowed)\n\t{\n\t\tif (!range.limited())\n\t\t\treturn failf(error, \"Enter at least one bound of the range.\");\n\t\treturn true;\n\t}\n\tif (text[0] == '\\0')\n\t\treturn failf(error, \"Enter the value that selects the records.\");\n\treturn true;\n}",
+    "comments": {
+      "2": "Для удаления по дате требует хотя бы одну границу, для текстовых ключей непустую строку."
+    }
+  },
+  "src_core_library_cpp__libraryCountReadersBy": {
+    "file": "src/core/library.cpp",
+    "startLine": 461,
+    "endLine": 474,
+    "code": "size_t libraryCountReadersBy(const Library *library, ReaderDeleteKey key, const char *text,\n\t\t\t\t\t\t\t DateRange range)\n{\n\tif (key == ReaderDeleteByCode)\n\t\treturn libraryReaderByCode(library, text) != NULL ? 1 : 0;\n\tconst ReaderFilter filter = readerCriterion(key, text, range);\n\tsize_t count = 0;\n\tfor (size_t i = 0; i < library->readerCount; ++i)\n\t{\n\t\tif (readerMatches(&library->readers[i], &filter))\n\t\t\t++count;\n\t}\n\treturn count;\n}",
+    "comments": {
+      "3": "По коду ищет одного читателя, по остальным ключам считает совпадения через readerMatches."
+    }
+  },
+  "src_core_library_cpp__libraryDeleteReadersBy": {
+    "file": "src/core/library.cpp",
+    "startLine": 476,
+    "endLine": 492,
+    "code": "bool libraryDeleteReadersBy(Library *library, ReaderDeleteKey key, const char *text,\n\t\t\t\t\t\t\tDateRange range, size_t *deleted, char *error)\n{\n\t*deleted = 0;\n\tif (!readerCriterionOk(key, text, range, error))\n\t\treturn false;\n\tif (key == ReaderDeleteByCode)\n\t{\n\t\tif (!libraryDeleteReader(library, text, error))\n\t\t\treturn false;\n\t\t*deleted = 1;\n\t\treturn true;\n\t}\n\tconst ReaderFilter filter = readerCriterion(key, text, range);\n\t*deleted = deleteReadersMatching(library, &filter);\n\treturn true;\n}",
+    "comments": {
+      "4": "Проверяет критерий; удаление по коду выполняет через libraryDeleteReader, остальные через фильтр."
+    }
+  },
+  "src_core_library_cpp__filterReaders": {
+    "file": "src/core/library.cpp",
+    "startLine": 494,
+    "endLine": 502,
+    "code": "static void filterReaders(const Library *library, ReaderView *view)\n{\n\tview->count = 0;\n\tfor (size_t i = 0; i < library->readerCount; ++i)\n\t{\n\t\tif (readerMatches(&library->readers[i], &view->filter))\n\t\t\tview->indexes[view->count++] = i;\n\t}\n}",
+    "comments": {
+      "2": "Заполняет view->indexes индексами читателей, прошедших текущий фильтр."
+    }
+  },
+  "src_core_library_cpp__compareReaderIndexes": {
+    "file": "src/core/library.cpp",
+    "startLine": 504,
+    "endLine": 514,
+    "code": "static int32_t compareReaderIndexes(const Library *library, size_t left, size_t right,\n\t\t\t\t\t\t\t\t\tReaderSortKey key)\n{\n\tconst Reader *a = &library->readers[left];\n\tconst Reader *b = &library->readers[right];\n\tif (key == ReaderSortByName)\n\t\treturn compareFolded(a->name, b->name);\n\tif (key == ReaderSortByDateBorrowed)\n\t\treturn compareDate(a->loan.borrowed, b->loan.borrowed);\n\treturn compareFolded(a->surname, b->surname);\n}",
+    "comments": {
+      "5": "Сравнивает двух читателей по выбранному ключу сортировки (имя, дата выдачи или фамилия)."
+    }
+  },
+  "src_core_library_cpp__libraryRefreshView_readers": {
+    "file": "src/core/library.cpp",
+    "startLine": 516,
+    "endLine": 523,
+    "code": "void libraryRefreshView(const Library *library, ReaderView *view)\n{\n\tconst int32_t sign = view->descending ? -1 : 1;\n\tsize_t scratch[MAX_READERS];\n\tfilterReaders(library, view);\n\tsortIndexes(view->indexes, view->count, scratch, [&](size_t left, size_t right)\n\t\t\t\t{ return sign * compareReaderIndexes(library, left, right, view->sortKey); });\n}",
+    "comments": {
+      "4": "Пересобирает отфильтрованные индексы и устойчиво сортирует их с учётом направления."
+    }
+  },
+  "src_core_textUtils_cpp__format": {
+    "file": "src/core/textUtils.cpp",
+    "startLine": 25,
+    "endLine": 33,
+    "code": "std::string format(const char *fmt, ...)\n{\n\tchar buf[512];\n\tva_list args;\n\tva_start(args, fmt);\n\tvsnprintf(buf, sizeof(buf), fmt, args);\n\tva_end(args);\n\treturn buf;\n}",
+    "comments": {
+      "2": "Форматирует строку в стековый буфер фиксированного размера с защитой от переполнения.",
+      "7": "Копирует результат в std::string перед возвратом."
+    }
+  },
+  "src_core_textUtils_cpp__isDigit": {
+    "file": "src/core/textUtils.cpp",
+    "startLine": 35,
+    "endLine": 38,
+    "code": "bool isDigit(char c)\n{\n\treturn isdigit((unsigned char)c) != 0;\n}",
+    "comments": {
+      "2": "Приведение к unsigned char защищает isdigit от неопределённого поведения на отрицательных char."
+    }
+  },
+  "src_core_textUtils_cpp__foldAscii": {
+    "file": "src/core/textUtils.cpp",
+    "startLine": 40,
+    "endLine": 43,
+    "code": "static int foldAscii(char c)\n{\n\treturn tolower((unsigned char)c);\n}",
+    "comments": {
+      "2": "Переводит ASCII-символ в нижний регистр с безопасным приведением к unsigned char."
+    }
+  },
+  "src_core_textUtils_cpp__parseDigits": {
+    "file": "src/core/textUtils.cpp",
+    "startLine": 45,
+    "endLine": 51,
+    "code": "static const char *parseDigits(const char *text, int32_t *value)\n{\n\tconst std::from_chars_result result = std::from_chars(text, text + strlen(text), *value);\n\tif (!isDigit(text[0]) || result.ec != std::errc())\n\t\treturn NULL;\n\treturn result.ptr;\n}",
+    "comments": {
+      "2": "Разбирает целое число без учёта локали через std::from_chars.",
+      "3": "Отсекает ведущие знаки/пробелы и ошибки разбора, возвращая указатель на остаток строки."
+    }
+  },
+  "src_core_textUtils_cpp__parseIntText": {
+    "file": "src/core/textUtils.cpp",
+    "startLine": 53,
+    "endLine": 61,
+    "code": "bool parseIntText(const char *text, int32_t *value)\n{\n\tint32_t parsed = 0;\n\tconst char *rest = parseDigits(text, &parsed);\n\tif (rest == NULL || rest[0] != '\\0')\n\t\treturn false;\n\t*value = parsed;\n\treturn true;\n}",
+    "comments": {
+      "3": "Требует, чтобы вся строка без остатка состояла из цифр.",
+      "6": "Записывает результат только при полностью успешном разборе."
+    }
+  },
+  "src_core_textUtils_cpp__formatPrice": {
+    "file": "src/core/textUtils.cpp",
+    "startLine": 63,
+    "endLine": 66,
+    "code": "std::string formatPrice(int32_t cents)\n{\n\treturn format(\"%ld.%02ld\", (long)(cents / CENTS_PER_EURO), (long)(cents % CENTS_PER_EURO));\n}",
+    "comments": {
+      "2": "Переводит цену из центов в строку вида евро.центы с двумя знаками после точки."
+    }
+  },
+  "src_core_textUtils_cpp__parsePrice": {
+    "file": "src/core/textUtils.cpp",
+    "startLine": 68,
+    "endLine": 87,
+    "code": "bool parsePrice(const char *text, int32_t *cents)\n{\n\tint32_t euros = 0;\n\tint32_t fraction = 0;\n\tconst char *rest = parseDigits(text, &euros);\n\tif (rest != NULL && rest[0] == '.')\n\t{\n\t\tconst char *end = parseDigits(rest + 1, &fraction);\n\t\tconst ptrdiff_t decimals = end != NULL ? end - rest - 1 : 0;\n\t\tif (decimals < 1 || decimals > PRICE_DECIMALS_MAX)\n\t\t\treturn false;\n\t\tif (decimals == 1)\n\t\t\tfraction *= DECIMAL_BASE;\n\t\trest = end;\n\t}\n\tif (rest == NULL || rest[0] != '\\0' || euros > (INT32_MAX - fraction) / CENTS_PER_EURO)\n\t\treturn false;\n\t*cents = euros * CENTS_PER_EURO + fraction;\n\treturn true;\n}",
+    "comments": {
+      "4": "Сначала считывает целую часть суммы (евро).",
+      "5": "Если есть дробная часть, принимает 1 или 2 цифры и дополняет одну цифру до десятков центов.",
+      "15": "Проверяет конец строки и защиту от переполнения int32_t перед переводом в центы."
+    }
+  },
+  "src_core_textUtils_cpp__compareInt32": {
+    "file": "src/core/textUtils.cpp",
+    "startLine": 89,
+    "endLine": 92,
+    "code": "int32_t compareInt32(int32_t left, int32_t right)\n{\n\treturn (left > right) - (left < right);\n}",
+    "comments": {
+      "2": "Возвращает -1, 0 или 1 без вычитания, которое могло бы переполниться."
+    }
+  },
+  "src_core_textUtils_cpp__compareFolded": {
+    "file": "src/core/textUtils.cpp",
+    "startLine": 94,
+    "endLine": 102,
+    "code": "int32_t compareFolded(const char *left, const char *right)\n{\n\tfor (size_t i = 0;; ++i)\n\t{\n\t\tconst int32_t diff = compareInt32(foldAscii(left[i]), foldAscii(right[i]));\n\t\tif (diff != 0 || left[i] == '\\0')\n\t\t\treturn diff;\n\t}\n}",
+    "comments": {
+      "2": "Посимвольно сравнивает строки без учёта регистра ASCII до первого различия или конца строки."
+    }
+  },
+  "src_core_textUtils_cpp__containsFolded": {
+    "file": "src/core/textUtils.cpp",
+    "startLine": 104,
+    "endLine": 117,
+    "code": "bool containsFolded(const char *text, const char *pattern)\n{\n\tif (pattern[0] == '\\0')\n\t\treturn true;\n\tfor (size_t i = 0; text[i] != '\\0'; ++i)\n\t{\n\t\tsize_t j = 0;\n\t\twhile (pattern[j] != '\\0' && foldAscii(text[i + j]) == foldAscii(pattern[j]))\n\t\t\t++j;\n\t\tif (pattern[j] == '\\0')\n\t\t\treturn true;\n\t}\n\treturn false;\n}",
+    "comments": {
+      "2": "Пустой шаблон считается найденным в любой строке.",
+      "4": "Линейно ищет подстроку без учёта регистра ASCII, начиная с каждой позиции."
+    }
+  },
+  "src_core_textUtils_cpp__pluralWord": {
+    "file": "src/core/textUtils.cpp",
+    "startLine": 119,
+    "endLine": 122,
+    "code": "const char *pluralWord(size_t count, const char *singular, const char *plural)\n{\n\treturn count == 1 ? singular : plural;\n}",
+    "comments": {
+      "2": "Выбирает единственное или множественное число для английских подписей интерфейса."
+    }
+  },
+  "src_core_textUtils_cpp__failf": {
+    "file": "src/core/textUtils.cpp",
+    "startLine": 124,
+    "endLine": 133,
+    "code": "bool failf(char *error, const char *format, ...)\n{\n\tva_list args;\n\tif (error == NULL)\n\t\treturn false;\n\tva_start(args, format);\n\tvsnprintf(error, ERROR_CAPACITY, format, args);\n\tva_end(args);\n\treturn false;\n}",
+    "comments": {
+      "3": "Если буфер ошибки передан, записывает в него форматированное сообщение и всегда возвращает false."
+    }
+  },
+  "src_core_textUtils_cpp__isLeapYear": {
+    "file": "src/core/textUtils.cpp",
+    "startLine": 135,
+    "endLine": 139,
+    "code": "static bool isLeapYear(int32_t year)\n{\n\treturn (year % LEAP_CYCLE_YEARS == 0 && year % CENTURY_YEARS != 0) ||\n\t\t   year % LEAP_SKIP_YEARS == 0;\n}",
+    "comments": {
+      "2": "Григорианское правило: делится на 4, кроме вековых лет, не кратных 400."
+    }
+  },
+  "src_core_textUtils_cpp__monthDays": {
+    "file": "src/core/textUtils.cpp",
+    "startLine": 141,
+    "endLine": 144,
+    "code": "static int32_t monthDays(int32_t year, int32_t month)\n{\n\treturn MONTH_DAYS[month - 1] + (month == FEBRUARY && isLeapYear(year) ? 1 : 0);\n}",
+    "comments": {
+      "2": "Берёт длину месяца из таблицы и добавляет 1 день для февраля в високосный год."
+    }
+  },
+  "src_core_textUtils_cpp__isValidDate": {
+    "file": "src/core/textUtils.cpp",
+    "startLine": 146,
+    "endLine": 151,
+    "code": "bool isValidDate(Date date)\n{\n\treturn date.year >= YEAR_MIN && date.year <= YEAR_MAX && date.month >= MONTH_MIN &&\n\t\t   date.month <= MONTHS_PER_YEAR && date.day >= DATE_DAY_MIN &&\n\t\t   date.day <= monthDays(date.year, date.month);\n}",
+    "comments": {
+      "2": "Проверяет границы года, месяца и допустимость дня с учётом длины конкретного месяца."
+    }
+  },
+  "src_core_textUtils_cpp__parseDate": {
+    "file": "src/core/textUtils.cpp",
+    "startLine": 153,
+    "endLine": 171,
+    "code": "bool parseDate(const char *text, Date *date)\n{\n\tif (strlen(text) != 10 || text[2] != '.' || text[5] != '.')\n\t\treturn false;\n\tfor (size_t i = 0; i < 10; ++i)\n\t{\n\t\tif (i != 2 && i != 5 && (text[i] < '0' || text[i] > '9'))\n\t\t\treturn false;\n\t}\n\tDate value = {};\n\tvalue.day = (text[0] - '0') * 10 + text[1] - '0';\n\tvalue.month = (text[3] - '0') * 10 + text[4] - '0';\n\tvalue.year =\n\t\t(text[6] - '0') * 1000 + (text[7] - '0') * 100 + (text[8] - '0') * 10 + text[9] - '0';\n\tif (!isValidDate(value))\n\t\treturn false;\n\t*date = value;\n\treturn true;\n}",
+    "comments": {
+      "2": "Проверяет строгий формат DD.MM.YYYY длиной 10 символов и наличие цифр во всех позициях.",
+      "9": "Собирает день, месяц и год из символов без вызова локалезависимых функций.",
+      "14": "Принимает дату только после проверки её календарной корректности."
+    }
+  },
+  "src_core_textUtils_cpp__formatDate": {
+    "file": "src/core/textUtils.cpp",
+    "startLine": 173,
+    "endLine": 178,
+    "code": "std::string formatDate(Date date)\n{\n\tif (isEmptyDate(date))\n\t\treturn \"none\";\n\treturn format(\"%02d.%02d.%04d\", (int)date.day, (int)date.month, (int)date.year);\n}",
+    "comments": {
+      "2": "Пустую дату выводит как \"none\", а заданную в формате DD.MM.YYYY."
+    }
+  },
+  "src_core_fileStorage_cpp__crc32Update": {
+    "file": "src/core/fileStorage.cpp",
+    "startLine": 54,
+    "endLine": 65,
+    "code": "static uint32_t crc32Update(uint32_t crc, const void *data, size_t size)\n{\n\tconst auto *bytes = static_cast<const uint8_t *>(data);\n\tcrc = ~crc;\n\tfor (size_t i = 0; i < size; ++i)\n\t{\n\t\tcrc ^= bytes[i];\n\t\tfor (int bit = 0; bit < 8; ++bit)\n\t\t\tcrc = (crc >> 1) ^ (0xEDB88320u & (0u - (crc & 1u)));\n\t}\n\treturn ~crc;\n}",
+    "comments": {
+      "3": "Стандартный IEEE CRC-32: инверсия входа, побитовый цикл с полиномом 0xEDB88320 и инверсия результата."
+    }
+  },
+  "src_core_fileStorage_cpp__journalCrc32": {
+    "file": "src/core/fileStorage.cpp",
+    "startLine": 67,
+    "endLine": 72,
+    "code": "static uint32_t journalCrc32(const JournalHeader &header, const Book *books, const Reader *readers)\n{\n\tuint32_t crc = crc32Update(0, &header, offsetof(JournalHeader, crc32));\n\tcrc = crc32Update(crc, books, (size_t)header.bookCount * sizeof(Book));\n\treturn crc32Update(crc, readers, (size_t)header.readerCount * sizeof(Reader));\n}",
+    "comments": {
+      "2": "Считает CRC-32 по заголовку журнала (до самого поля crc32), затем по массивам книг и читателей."
+    }
+  },
+  "src_core_fileStorage_cpp__openBinaryWrite": {
+    "file": "src/core/fileStorage.cpp",
+    "startLine": 74,
+    "endLine": 81,
+    "code": "static FILE *openBinaryWrite(const fs::path &path)\n{\n#ifdef _WIN32\n\treturn _wfopen(path.c_str(), L\"wb\");\n#else\n\treturn std::fopen(path.c_str(), \"wb\");\n#endif\n}",
+    "comments": {
+      "2": "На Windows использует _wfopen для корректной работы с путями в UTF-16, на POSIX обычный fopen."
+    }
+  },
+  "src_core_fileStorage_cpp__writeAll": {
+    "file": "src/core/fileStorage.cpp",
+    "startLine": 83,
+    "endLine": 86,
+    "code": "static bool writeAll(FILE *file, const void *data, size_t size)\n{\n\treturn size == 0 || std::fwrite(data, size, 1, file) == 1;\n}",
+    "comments": {
+      "2": "Записывает буфер целиком; для нулевого размера сразу возвращает true."
+    }
+  },
+  "src_core_fileStorage_cpp__syncFile": {
+    "file": "src/core/fileStorage.cpp",
+    "startLine": 88,
+    "endLine": 97,
+    "code": "static bool syncFile(FILE *file)\n{\n\tif (std::fflush(file) != 0)\n\t\treturn false;\n#ifdef _WIN32\n\treturn _commit(_fileno(file)) == 0;\n#else\n\treturn fsync(fileno(file)) == 0;\n#endif\n}",
+    "comments": {
+      "2": "Сбрасывает буферы libc и принудительно записывает данные файла на диск (_commit или fsync)."
+    }
+  },
+  "src_core_fileStorage_cpp__tempPathFor": {
+    "file": "src/core/fileStorage.cpp",
+    "startLine": 99,
+    "endLine": 104,
+    "code": "static fs::path tempPathFor(const fs::path &path)\n{\n\tfs::path tmp = path;\n\ttmp += TEMP_SUFFIX;\n\treturn tmp;\n}",
+    "comments": {
+      "2": "Строит имя временного файла рядом с целевым, добавляя суффикс TEMP_SUFFIX."
+    }
+  },
+  "src_core_fileStorage_cpp__removeQuietly": {
+    "file": "src/core/fileStorage.cpp",
+    "startLine": 106,
+    "endLine": 110,
+    "code": "static void removeQuietly(const fs::path &path)\n{\n\tstd::error_code code;\n\tfs::remove(path, code);\n}",
+    "comments": {
+      "2": "Удаляет файл без выброса исключений, игнорируя отсутствие файла или ошибки ФС."
+    }
+  },
+  "src_core_fileStorage_cpp__syncDirectory": {
+    "file": "src/core/fileStorage.cpp",
+    "startLine": 112,
+    "endLine": 123,
+    "code": "static void syncDirectory(const fs::path &folder)\n{\n#ifndef _WIN32\n\tconst int fd = open(folder.empty() ? \".\" : folder.c_str(), O_RDONLY);\n\tif (fd < 0)\n\t\treturn;\n\t(void)fsync(fd);\n\tclose(fd);\n#else\n\t(void)folder;\n#endif\n}",
+    "comments": {
+      "2": "На POSIX вызывает fsync для каталога, чтобы зафиксировать переименование или удаление файла."
+    }
+  },
+  "src_core_fileStorage_cpp__readRecords": {
+    "file": "src/core/fileStorage.cpp",
+    "startLine": 125,
+    "endLine": 135,
+    "code": "template <typename Rec>\nstatic bool readRecords(std::istream &file, const char *name, Rec *records, int32_t count,\n\t\t\t\t\t\tchar *error)\n{\n\tfor (int32_t index = 0; index < count; ++index)\n\t{\n\t\tif (!file.read((char *)&records[index], sizeof(Rec)))\n\t\t\treturn failf(error, \"Cannot read %s record %d.\", name, index + 1);\n\t}\n\treturn true;\n}",
+    "comments": {
+      "4": "Читает count структур фиксированного размера и при обрыве файла указывает номер записи."
+    }
+  },
+  "src_core_fileStorage_cpp__readTable": {
+    "file": "src/core/fileStorage.cpp",
+    "startLine": 137,
+    "endLine": 159,
+    "code": "template <typename Rec>\nstatic bool readTable(const fs::path &path, Rec *records, size_t *count, size_t capacity,\n\t\t\t\t\t  char *error)\n{\n\tstd::error_code code;\n\tconst uintmax_t size = fs::file_size(path, code);\n\tstd::ifstream file(path, std::ios::binary);\n\tconst std::string name = path.string();\n\tFileHeader header = {};\n\tif (code || !file)\n\t\treturn failf(error, \"Cannot open %s.\", name.c_str());\n\tif (!file.read((char *)&header, sizeof(header)))\n\t\treturn failf(error, \"The file is too short: %s.\", name.c_str());\n\tif (header.recordSize != (int32_t)sizeof(Rec) || header.count < 0 ||\n\t\t(size_t)header.count > capacity)\n\t\treturn failf(error, \"The file header is invalid: %s.\", name.c_str());\n\tif (size != sizeof(header) + (size_t)header.count * sizeof(Rec))\n\t\treturn failf(error, \"The file length does not match the header: %s.\", name.c_str());\n\tif (!readRecords(file, name.c_str(), records, header.count, error))\n\t\treturn false;\n\t*count = (size_t)header.count;\n\treturn true;\n}",
+    "comments": {
+      "4": "Открывает бинарный файл и сверяет размер файла с заголовком FileHeader.",
+      "13": "Проверяет совпадение sizeof(Rec), допустимость счётчика и точную длину файла в байтах.",
+      "18": "Читает записи в массив и только при успехе обновляет выходной счётчик."
+    }
+  },
+  "src_core_fileStorage_cpp__writeTable": {
+    "file": "src/core/fileStorage.cpp",
+    "startLine": 161,
+    "endLine": 190,
+    "code": "template <typename Rec>\nstatic bool writeTable(const fs::path &path, const Rec *records, size_t count, const char *prefix,\n\t\t\t\t\t   char *error)\n{\n\tconst fs::path tmpPath = tempPathFor(path);\n\tFILE *file = openBinaryWrite(tmpPath);\n\tFileHeader header = {};\n\theader.recordSize = (int32_t)sizeof(Rec);\n\theader.count = (int32_t)count;\n\tif (file == nullptr)\n\t\treturn failf(error, \"%sCannot open %s.\", prefix, path.string().c_str());\n\tconst bool wrote = writeAll(file, &header, sizeof(header)) &&\n\t\t\t\t\t   writeAll(file, records, count * sizeof(Rec)) && syncFile(file);\n\tconst bool closed = std::fclose(file) == 0;\n\tif (!wrote || !closed)\n\t{\n\t\tremoveQuietly(tmpPath);\n\t\treturn failf(error, \"%sCannot write %s.\", prefix, path.string().c_str());\n\t}\n\tstd::error_code code;\n\tfs::rename(tmpPath, path, code);\n\tif (code)\n\t{\n\t\tremoveQuietly(tmpPath);\n\t\treturn failf(error, \"%sCannot replace %s: %s.\", prefix, path.string().c_str(),\n\t\t\t\t\t code.message().c_str());\n\t}\n\tsyncDirectory(path.parent_path());\n\treturn true;\n}",
+    "comments": {
+      "4": "Пишет заголовок и все записи во временный файл с последующим syncFile.",
+      "14": "При ошибке записи или закрытия удаляет временный файл, не трогая старые данные.",
+      "19": "Атомарно заменяет целевой файл переименованием и синхронизирует каталог."
+    }
+  },
+  "src_core_fileStorage_cpp__writeJournal": {
+    "file": "src/core/fileStorage.cpp",
+    "startLine": 192,
+    "endLine": 215,
+    "code": "static bool writeJournal(const fs::path &journalPath, const Library *library, char *error)\n{\n\tJournalHeader header = {};\n\tstd::memcpy(header.magic, JOURNAL_MAGIC, sizeof(JOURNAL_MAGIC));\n\theader.bookRecordSize = (int32_t)sizeof(Book);\n\theader.readerRecordSize = (int32_t)sizeof(Reader);\n\theader.bookCount = (int32_t)library->bookCount;\n\theader.readerCount = (int32_t)library->readerCount;\n\theader.crc32 = journalCrc32(header, library->books, library->readers);\n\tFILE *file = openBinaryWrite(journalPath);\n\tif (file == nullptr)\n\t\treturn failf(error, \"Save failed. Cannot open %s.\", journalPath.string().c_str());\n\tconst bool wrote = writeAll(file, &header, sizeof(header)) &&\n\t\t\t\t\t   writeAll(file, library->books, library->bookCount * sizeof(Book)) &&\n\t\t\t\t\t   writeAll(file, library->readers, library->readerCount * sizeof(Reader)) &&\n\t\t\t\t\t   syncFile(file);\n\tconst bool closed = std::fclose(file) == 0;\n\tif (!wrote || !closed)\n\t{\n\t\tremoveQuietly(journalPath);\n\t\treturn failf(error, \"Save failed. Cannot write %s.\", journalPath.string().c_str());\n\t}\n\treturn true;\n}",
+    "comments": {
+      "2": "Формирует заголовок WAL-журнала с сигнатурой, размерами структур и контрольной суммой CRC-32.",
+      "12": "Записывает заголовок, книги и читателей в library.journal и сбрасывает файл на диск.",
+      "17": "При любой ошибке удаляет недописанный журнал."
+    }
+  },
+  "src_core_fileStorage_cpp__readValidJournal": {
+    "file": "src/core/fileStorage.cpp",
+    "startLine": 217,
+    "endLine": 246,
+    "code": "static bool readValidJournal(const fs::path &journalPath, Library *scratch)\n{\n\tstd::error_code code;\n\tconst uintmax_t size = fs::file_size(journalPath, code);\n\tstd::ifstream file(journalPath, std::ios::binary);\n\tJournalHeader header = {};\n\tif (code || !file || !file.read((char *)&header, sizeof(header)))\n\t\treturn false;\n\tif (std::memcmp(header.magic, JOURNAL_MAGIC, sizeof(JOURNAL_MAGIC)) != 0 ||\n\t\theader.bookRecordSize != (int32_t)sizeof(Book) ||\n\t\theader.readerRecordSize != (int32_t)sizeof(Reader) || header.bookCount < 0 ||\n\t\t(size_t)header.bookCount > MAX_BOOKS || header.readerCount < 0 ||\n\t\t(size_t)header.readerCount > MAX_READERS)\n\t\treturn false;\n\tconst uintmax_t expectedSize = sizeof(JournalHeader) +\n\t\t\t\t\t\t\t\t   (uintmax_t)header.bookCount * sizeof(Book) +\n\t\t\t\t\t\t\t\t   (uintmax_t)header.readerCount * sizeof(Reader);\n\tif (size != expectedSize)\n\t\treturn false;\n\tconst size_t bookBytes = (size_t)header.bookCount * sizeof(Book);\n\tconst size_t readerBytes = (size_t)header.readerCount * sizeof(Reader);\n\tif ((bookBytes > 0 && !file.read((char *)scratch->books, (std::streamsize)bookBytes)) ||\n\t\t(readerBytes > 0 && !file.read((char *)scratch->readers, (std::streamsize)readerBytes)))\n\t\treturn false;\n\tif (journalCrc32(header, scratch->books, scratch->readers) != header.crc32)\n\t\treturn false;\n\tscratch->bookCount = (size_t)header.bookCount;\n\tscratch->readerCount = (size_t)header.readerCount;\n\treturn true;\n}",
+    "comments": {
+      "6": "Читает заголовок журнала и проверяет сигнатуру, размеры структур и лимиты записей.",
+      "14": "Сверяет фактический размер файла с ожидаемым и читает оба массива в scratch.",
+      "24": "Считает CRC-32 и отклоняет повреждённый или оборванный журнал."
+    }
+  },
+  "src_core_fileStorage_cpp__recoverJournal": {
+    "file": "src/core/fileStorage.cpp",
+    "startLine": 248,
+    "endLine": 284,
+    "code": "static bool recoverJournal(const fs::path &folder, const fs::path &bookPath,\n\t\t\t\t\t\t   const fs::path &readerPath, Library *scratch, RecoveryNote *note,\n\t\t\t\t\t\t   char *error)\n{\n\tconst fs::path journalPath = folder / JOURNAL_FILE_NAME;\n\tstd::error_code code;\n\tconst bool exists = fs::exists(journalPath, code);\n\tif (code)\n\t\treturn failf(error, \"Cannot inspect %s: %s.\", journalPath.string().c_str(),\n\t\t\t\t\t code.message().c_str());\n\tif (exists)\n\t{\n\t\tconst bool valid = readValidJournal(journalPath, scratch);\n\t\tif (valid)\n\t\t{\n\t\t\tif (!writeTable(bookPath, scratch->books, scratch->bookCount, FINISH_FAILED, error) ||\n\t\t\t\t!writeTable(readerPath, scratch->readers, scratch->readerCount, FINISH_FAILED,\n\t\t\t\t\t\t\terror))\n\t\t\t\treturn false;\n\t\t}\n\t\tremoveQuietly(tempPathFor(bookPath));\n\t\tremoveQuietly(tempPathFor(readerPath));\n\t\tfs::remove(journalPath, code);\n\t\tif (code)\n\t\t\treturn failf(error, \"Cannot remove %s: %s.\", journalPath.string().c_str(),\n\t\t\t\t\t\t code.message().c_str());\n\t\tsyncDirectory(folder);\n\t\t*note = valid ? RecoveryFinished : RecoveryDiscarded;\n\t\tstd::memset(scratch, 0, sizeof(*scratch));\n\t}\n\telse\n\t{\n\t\tremoveQuietly(tempPathFor(bookPath));\n\t\tremoveQuietly(tempPathFor(readerPath));\n\t}\n\treturn true;\n}",
+    "comments": {
+      "6": "Проверяет наличие незавершённого файла library.journal от прошлого сбоя.",
+      "12": "Если журнал валиден, дозаписывает обе таблицы из него; иначе отбрасывает повреждённый журнал.",
+      "20": "Подчищает оставшиеся временные файлы, удаляет журнал и фиксирует исход в note."
+    }
+  },
+  "src_core_fileStorage_cpp__fieldTerminated": {
+    "file": "src/core/fileStorage.cpp",
+    "startLine": 286,
+    "endLine": 294,
+    "code": "static bool fieldTerminated(const char *field, size_t capacity)\n{\n\tfor (size_t i = 0; i < capacity; ++i)\n\t{\n\t\tif (field[i] == '\\0')\n\t\t\treturn true;\n\t}\n\treturn false;\n}",
+    "comments": {
+      "2": "Проверяет наличие нуль-терминатора внутри фиксированного буфера, чтобы избежать чтения за границей."
+    }
+  },
+  "src_core_fileStorage_cpp__checkLoaded": {
+    "file": "src/core/fileStorage.cpp",
+    "startLine": 296,
+    "endLine": 368,
+    "code": "static bool checkLoaded(const Library *library, const char *booksPath, const char *readersPath,\n\t\t\t\t\t\tchar *error)\n{\n\tfor (size_t i = 0; i < library->bookCount; ++i)\n\t{\n\t\tconst Book *book = &library->books[i];\n\t\tif (!fieldTerminated(book->isbn, BOOK_ISBN_CAPACITY) ||\n\t\t\t!fieldTerminated(book->title, BOOK_TITLE_CAPACITY))\n\t\t{\n\t\t\treturn failf(error,\n\t\t\t\t\t\t \"The stored data failed validation. %s record %d: \"\n\t\t\t\t\t\t \"A text field is not terminated.\",\n\t\t\t\t\t\t booksPath, (int)i + 1);\n\t\t}\n\t\tif ((unsigned)book->genre >= GENRE_COUNT)\n\t\t{\n\t\t\treturn failf(error,\n\t\t\t\t\t\t \"The stored data failed validation. %s record %d: \"\n\t\t\t\t\t\t \"The book genre is invalid.\",\n\t\t\t\t\t\t booksPath, (int)i + 1);\n\t\t}\n\t\tif (book->priceCents < 0 || book->priceCents > PRICE_CENTS_MAX)\n\t\t{\n\t\t\tconst std::string maxPrice = formatPrice(PRICE_CENTS_MAX);\n\t\t\treturn failf(error,\n\t\t\t\t\t\t \"The stored data failed validation. %s record %d: \"\n\t\t\t\t\t\t \"The price must be from 0.00 to %s.\",\n\t\t\t\t\t\t booksPath, (int)i + 1, maxPrice.c_str());\n\t\t}\n\t}\n\tfor (size_t i = 0; i < library->readerCount; ++i)\n\t{\n\t\tconst Reader *reader = &library->readers[i];\n\t\tconst char *isbn = reader->loan.bookIsbn;\n\t\tif (!fieldTerminated(reader->code, READER_CODE_CAPACITY) ||\n\t\t\t!fieldTerminated(reader->surname, READER_SURNAME_CAPACITY) ||\n\t\t\t!fieldTerminated(reader->name, READER_NAME_CAPACITY) ||\n\t\t\t!fieldTerminated(isbn, BOOK_ISBN_CAPACITY))\n\t\t{\n\t\t\treturn failf(error,\n\t\t\t\t\t\t \"The stored data failed validation. %s record %d: \"\n\t\t\t\t\t\t \"A text field is not terminated.\",\n\t\t\t\t\t\t readersPath, (int)i + 1);\n\t\t}\n\t\tif (!isEmptyDate(reader->loan.borrowed) && !isValidDate(reader->loan.borrowed))\n\t\t{\n\t\t\treturn failf(error, \"The stored data failed validation. %s record %d: %s\", readersPath,\n\t\t\t\t\t\t (int)i + 1, \"The date borrowed is not a valid date.\");\n\t\t}\n\t\tif (!isEmptyDate(reader->loan.returned) && !isValidDate(reader->loan.returned))\n\t\t{\n\t\t\treturn failf(error, \"The stored data failed validation. %s record %d: %s\", readersPath,\n\t\t\t\t\t\t (int)i + 1, \"The return date is not a valid date.\");\n\t\t}\n\t\tif (isbn[0] == '\\0')\n\t\t\tcontinue;\n\t\tif (libraryBookByIsbn(library, isbn) == NULL)\n\t\t{\n\t\t\treturn failf(error, \"The stored data failed validation. %s record %d: %s\", readersPath,\n\t\t\t\t\t\t (int)i + 1, \"The borrowed book does not exist.\");\n\t\t}\n\t\tfor (size_t j = 0; j < i; ++j)\n\t\t{\n\t\t\tif (strcmp(library->readers[j].loan.bookIsbn, isbn) == 0)\n\t\t\t{\n\t\t\t\treturn failf(error, \"The stored data failed validation. %s record %d: %s\",\n\t\t\t\t\t\t\t readersPath, (int)i + 1,\n\t\t\t\t\t\t\t \"That book is already borrowed by another reader.\");\n\t\t\t}\n\t\t}\n\t}\n\treturn true;\n}",
+    "comments": {
+      "3": "Проверяет все загруженные книги: нуль-терминаторы строк, код жанра и диапазон цены.",
+      "30": "Проверяет записи читателей: терминаторы полей и календарную корректность непустых дат.",
+      "56": "Контролирует ссылочную целостность: выданная книга существует и не числится сразу у двух читателей."
+    }
+  },
+  "src_core_fileStorage_cpp__libraryLoad": {
+    "file": "src/core/fileStorage.cpp",
+    "startLine": 370,
+    "endLine": 409,
+    "code": "bool libraryLoad(Library *library, const char *directory, RecoveryNote *note, char *error)\n{\n\tif (note != nullptr)\n\t\t*note = RecoveryNone;\n\tLibrary loaded = {};\n\tconst fs::path folder = fs::path(directory);\n\tconst fs::path bookPath = folder / BOOKS_FILE_NAME;\n\tconst fs::path readerPath = folder / READERS_FILE_NAME;\n\tRecoveryNote recovered = RecoveryNone;\n\tif (!recoverJournal(folder, bookPath, readerPath, &loaded, &recovered, error))\n\t\treturn false;\n\tstd::error_code code;\n\tconst bool bookMissing = !fs::exists(bookPath, code);\n\tif (code)\n\t\treturn failf(error, \"Cannot inspect %s: %s.\", bookPath.string().c_str(),\n\t\t\t\t\t code.message().c_str());\n\tconst bool readerMissing = !fs::exists(readerPath, code);\n\tif (code)\n\t\treturn failf(error, \"Cannot inspect %s: %s.\", readerPath.string().c_str(),\n\t\t\t\t\t code.message().c_str());\n\tif (bookMissing != readerMissing)\n\t{\n\t\tconst char *missingName = bookMissing ? BOOKS_FILE_NAME : READERS_FILE_NAME;\n\t\treturn failf(error, \"The data set is incomplete. Missing %s.\", missingName);\n\t}\n\tconst std::string bookName = bookPath.string();\n\tconst std::string readerName = readerPath.string();\n\tif (!bookMissing)\n\t{\n\t\tif (!readTable<Book>(bookPath, loaded.books, &loaded.bookCount, MAX_BOOKS, error) ||\n\t\t\t!readTable<Reader>(readerPath, loaded.readers, &loaded.readerCount, MAX_READERS,\n\t\t\t\t\t\t\t   error) ||\n\t\t\t!checkLoaded(&loaded, bookName.c_str(), readerName.c_str(), error))\n\t\t\treturn false;\n\t}\n\tif (note != nullptr)\n\t\t*note = recovered;\n\t*library = loaded;\n\treturn true;\n}",
+    "comments": {
+      "4": "Загружает данные во временную структуру loaded, чтобы при ошибке не испортить текущее состояние.",
+      "9": "Сначала завершает или очищает незавершённый WAL-журнал.",
+      "20": "Требует, чтобы books.bin и readers.bin либо оба присутствовали, либо оба отсутствовали.",
+      "27": "Читает обе таблицы, валидирует связи и только при успехе копирует loaded в *library."
+    }
+  },
+  "src_core_fileStorage_cpp__librarySave": {
+    "file": "src/core/fileStorage.cpp",
+    "startLine": 411,
+    "endLine": 446,
+    "code": "bool librarySave(const Library *library, const char *directory, int *replaced, char *error)\n{\n\tif (error != nullptr)\n\t\terror[0] = '\\0';\n\tint unused = 0;\n\tint *done = replaced != nullptr ? replaced : &unused;\n\t*done = 0;\n\tconst fs::path folder = fs::path(directory);\n\tconst fs::path journalPath = folder / JOURNAL_FILE_NAME;\n\tconst fs::path bookPath = folder / BOOKS_FILE_NAME;\n\tconst fs::path readerPath = folder / READERS_FILE_NAME;\n\tif (!writeJournal(journalPath, library, error))\n\t\treturn false;\n\tsyncDirectory(folder);\n\tbool ok = writeTable(bookPath, library->books, library->bookCount, SAVE_FAILED, error);\n\tif (ok)\n\t{\n\t\t*done = 1;\n\t\tok = writeTable(readerPath, library->readers, library->readerCount, SAVE_FAILED, error);\n\t}\n\tif (ok)\n\t\t*done = 2;\n\tif (!ok)\n\t{\n\t\tremoveQuietly(tempPathFor(bookPath));\n\t\tremoveQuietly(tempPathFor(readerPath));\n\t\treturn false;\n\t}\n\tstd::error_code code;\n\tfs::remove(journalPath, code);\n\tif (code)\n\t\treturn failf(error, \"Save failed. Cannot remove %s: %s.\", journalPath.string().c_str(),\n\t\t\t\t\t code.message().c_str());\n\tsyncDirectory(folder);\n\treturn true;\n}",
+    "comments": {
+      "11": "Шаг 1 WAL: сначала полностью записывает и синхронизирует library.journal.",
+      "14": "Шаг 2: атомарно обновляет books.bin, затем readers.bin, отмечая число заменённых файлов в replaced.",
+      "22": "При сбое подчищает временные файлы, оставляя журнал для восстановления при следующем запуске.",
+      "28": "После успешной записи обеих таблиц удаляет журнал и синхронизирует каталог."
+    }
+  },
+  "src_core_fileStorage_cpp__libraryDropSave": {
+    "file": "src/core/fileStorage.cpp",
+    "startLine": 448,
+    "endLine": 455,
+    "code": "void libraryDropSave(const char *directory)\n{\n\tconst fs::path folder = fs::path(directory);\n\tremoveQuietly(folder / JOURNAL_FILE_NAME);\n\tremoveQuietly(tempPathFor(folder / BOOKS_FILE_NAME));\n\tremoveQuietly(tempPathFor(folder / READERS_FILE_NAME));\n\tsyncDirectory(folder);\n}",
+    "comments": {
+      "2": "Очищает оставшийся журнал и временные файлы, отменяя незавершённое сохранение."
+    }
+  },
+  "src_gui_guiMain_cpp__guiSetStatus": {
+    "file": "src/gui/guiMain.cpp",
+    "startLine": 41,
+    "endLine": 46,
+    "code": "bool guiSetStatus(bool ok, const char *message)\n{\n\tg_statusOk = ok;\n\tg_statusText = message != NULL ? message : \"\";\n\treturn ok;\n}",
+    "comments": {
+      "2": "Обновляет текст и признак успешности в строке статуса и возвращает ok для удобства цепочек."
+    }
+  },
+  "src_gui_guiMain_cpp__setCountStatus": {
+    "file": "src/gui/guiMain.cpp",
+    "startLine": 48,
+    "endLine": 56,
+    "code": "static void setCountStatus(const char *note, const char *verb)\n{\n\tconst size_t books = g_app.library.bookCount;\n\tconst size_t readers = g_app.library.readerCount;\n\tguiSetStatus(true, format(\"%s%s %zu %s and %zu %s.\", note, verb, books,\n\t\t\t\t\t\t\t  pluralWord(books, \"book\", \"books\"), readers,\n\t\t\t\t\t\t\t  pluralWord(readers, \"reader\", \"readers\"))\n\t\t\t\t\t\t   .c_str());\n}",
+    "comments": {
+      "4": "Формирует сводное сообщение статуса с числом книг и читателей и правильными окончаниями."
+    }
+  },
+  "src_gui_guiMain_cpp__saveFiles": {
+    "file": "src/gui/guiMain.cpp",
+    "startLine": 58,
+    "endLine": 76,
+    "code": "static bool saveFiles(void)\n{\n\tchar error[ERROR_CAPACITY];\n\tint replaced = 0;\n\tif (!librarySave(&g_app.library, g_app.directory.c_str(), &replaced, error))\n\t{\n\t\tg_saveFailed = true;\n\t\tg_savePartial = g_savePartial || replaced > 0;\n\t\tif (g_savePartial)\n\t\t\treturn guiSetStatus(\n\t\t\t\tfalse, format(\"%s The save will be finished at the next start.\", error).c_str());\n\t\treturn guiSetStatus(false, error);\n\t}\n\tg_saveFailed = false;\n\tg_savePartial = false;\n\tg_app.unsaved = false;\n\tsetCountStatus(\"\", \"Saved\");\n\treturn true;\n}",
+    "comments": {
+      "4": "Запускает сохранение на диск через WAL; при ошибке отмечает, была ли часть файлов уже заменена.",
+      "13": "При успехе сбрасывает флаги ошибок и несохранённых изменений и обновляет статус."
+    }
+  },
+  "src_gui_guiMain_cpp__guiComplete": {
+    "file": "src/gui/guiMain.cpp",
+    "startLine": 78,
+    "endLine": 86,
+    "code": "void guiComplete(const char *message)\n{\n\tg_app.unsaved = true;\n\tlibraryRefreshView(&g_app.library, &g_app.books);\n\tlibraryRefreshView(&g_app.library, &g_app.readers);\n\tguiSetStatus(true,\n\t\t\t\t message != NULL ? message : \"Change applied. Press Save to write the files.\");\n\tguiRecordsSync();\n}",
+    "comments": {
+      "2": "Помечает данные как изменённые, пересчитывает оба представления и синхронизирует выделение в GUI."
+    }
+  },
+  "src_gui_guiMain_cpp__askClose": {
+    "file": "src/gui/guiMain.cpp",
+    "startLine": 88,
+    "endLine": 95,
+    "code": "static void askClose(void)\n{\n\tguiRecordsCloseDialogs();\n\tif (g_app.unsaved)\n\t\tg_askClose = true;\n\telse\n\t\tg_quit = true;\n}",
+    "comments": {
+      "2": "Закрывает открытые диалоги записей; при наличии несохранённых правок запрашивает подтверждение."
+    }
+  },
+  "src_gui_guiMain_cpp__drawSortMenu": {
+    "file": "src/gui/guiMain.cpp",
+    "startLine": 97,
+    "endLine": 118,
+    "code": "static void drawSortMenu(PaneId id)\n{\n\tif (!ImGui::BeginMenu(\"Sort\"))\n\t\treturn;\n\tfor (int i = 0; i < SORT_KINDS; ++i)\n\t{\n\t\tif (id == PaneId::Books)\n\t\t{\n\t\t\tconst bool current = g_app.books.sortKey == BOOK_SORT_KEYS[i];\n\t\t\tif (ImGui::MenuItem(BOOK_SORT_NAMES[i], NULL, current))\n\t\t\t\tguiRecordsSortBooks(BOOK_SORT_KEYS[i], current ? !g_app.books.descending : false);\n\t\t}\n\t\telse\n\t\t{\n\t\t\tconst bool current = g_app.readers.sortKey == READER_SORT_KEYS[i];\n\t\t\tif (ImGui::MenuItem(READER_SORT_NAMES[i], NULL, current))\n\t\t\t\tguiRecordsSortReaders(READER_SORT_KEYS[i],\n\t\t\t\t\t\t\t\t\t  current ? !g_app.readers.descending : false);\n\t\t}\n\t}\n\tImGui::EndMenu();\n}",
+    "comments": {
+      "4": "Рисует пункты сортировки для выбранной панели; повторный клик по активному ключу меняет порядок."
+    }
+  },
+  "src_gui_guiMain_cpp__drawPaneMenu": {
+    "file": "src/gui/guiMain.cpp",
+    "startLine": 120,
+    "endLine": 154,
+    "code": "static void drawPaneMenu(PaneId id, const char *title, const char *const *keys)\n{\n\tconst size_t shown = id == PaneId::Books ? g_app.books.count : g_app.readers.count;\n\tif (!ImGui::BeginMenu(title))\n\t\treturn;\n\tif (ImGui::MenuItem(\"Show all\"))\n\t\tguiRecordsShowAll(id);\n\tImGui::Separator();\n\tif (ImGui::MenuItem(\"Add\"))\n\t\tguiRecordsOpenForm(id, false);\n\tImGui::BeginDisabled(!guiRecordsHasSelection(id));\n\tif (ImGui::MenuItem(\"Edit selected\"))\n\t\tguiRecordsOpenForm(id, true);\n\tif (ImGui::MenuItem(\"Delete selected\"))\n\t\tguiRecordsOpenDelete(id, false);\n\tImGui::EndDisabled();\n\tImGui::BeginDisabled(shown == 0);\n\tconst std::string deleteShown = format(\"Delete shown (%zu)\", shown);\n\tif (ImGui::MenuItem(deleteShown.c_str()))\n\t\tguiRecordsOpenDelete(id, true);\n\tImGui::EndDisabled();\n\tif (ImGui::BeginMenu(\"Delete by\"))\n\t{\n\t\tfor (int i = 0; i < DELETE_KINDS; ++i)\n\t\t{\n\t\t\tconst std::string item = format(\"By %s\", keys[i]);\n\t\t\tif (ImGui::MenuItem(item.c_str()))\n\t\t\t\tguiRecordsOpenDeleteBy(id, i);\n\t\t}\n\t\tImGui::EndMenu();\n\t}\n\tImGui::Separator();\n\tdrawSortMenu(id);\n\tImGui::EndMenu();\n}",
+    "comments": {
+      "5": "Показывает действия панели (сброс фильтра, добавление, редактирование и удаление).",
+      "10": "Отключает пункты редактирования и удаления, пока в панели не выбрана запись или список пуст.",
+      "21": "Вложенное подменю массового удаления по каждому из поддерживаемых ключей."
+    }
+  },
+  "src_gui_guiMain_cpp__drawMenuBar": {
+    "file": "src/gui/guiMain.cpp",
+    "startLine": 156,
+    "endLine": 180,
+    "code": "static void drawMenuBar(void)\n{\n\tconst char *flag = g_app.unsaved ? \"Unsaved changes\" : \"Saved\";\n\tconst float spacing = ImGui::GetStyle().ItemSpacing.x;\n\tconst ImVec4 flagColor =\n\t\tg_app.unsaved ? GUI_RED : ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled);\n\tconst ImVec4 statusColor = g_statusOk ? ImGui::GetStyleColorVec4(ImGuiCol_Text) : GUI_RED;\n\tif (!ImGui::BeginMainMenuBar())\n\t\treturn;\n\tif (ImGui::BeginMenu(\"File\"))\n\t{\n\t\tif (ImGui::MenuItem(\"Save\", NULL, false, g_app.unsaved))\n\t\t\tsaveFiles();\n\t\tif (ImGui::MenuItem(\"Exit\"))\n\t\t\taskClose();\n\t\tImGui::EndMenu();\n\t}\n\tdrawPaneMenu(PaneId::Books, \"Books\", BOOK_DELETE_KEYS);\n\tdrawPaneMenu(PaneId::Readers, \"Readers\", READER_DELETE_KEYS);\n\tImGui::SameLine(0.0f, spacing * MENU_STATUS_GAP);\n\tImGui::TextColored(flagColor, \"%s\", flag);\n\tImGui::SameLine(0.0f, spacing * MENU_STATUS_GAP);\n\tImGui::TextColored(statusColor, \"%s\", g_statusText.c_str());\n\tImGui::EndMainMenuBar();\n}",
+    "comments": {
+      "9": "Меню File с командами Save (активна только при несохранённых правках) и Exit.",
+      "17": "Подключает меню книг и читателей, затем выводит индикатор сохранения и строку статуса."
+    }
+  },
+  "src_gui_guiMain_cpp__drawUnsaved": {
+    "file": "src/gui/guiMain.cpp",
+    "startLine": 182,
+    "endLine": 210,
+    "code": "static void drawUnsaved(void)\n{\n\tif (g_askClose && !ImGui::IsPopupOpen(\"Unsaved changes\"))\n\t\tImGui::OpenPopup(\"Unsaved changes\");\n\tImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Appearing,\n\t\t\t\t\t\t\tImVec2(0.5f, 0.5f));\n\tif (!ImGui::BeginPopupModal(\"Unsaved changes\", NULL, ImGuiWindowFlags_AlwaysAutoResize))\n\t\treturn;\n\tImGui::TextUnformatted(\"Save changes before closing?\");\n\tif (g_savePartial)\n\t{\n\t\tImGui::TextColored(GUI_RED, \"The last save was only partly written.\");\n\t\tImGui::TextColored(GUI_RED, \"The next start will finish it, even after Discard.\");\n\t}\n\tconst bool save = ImGui::Button(\"Save\", GUI_BUTTON);\n\tImGui::SameLine();\n\tconst bool discard = ImGui::Button(\"Discard\", GUI_BUTTON);\n\tImGui::SameLine();\n\tconst bool cancel = ImGui::Button(\"Cancel\", GUI_BUTTON);\n\tif (discard && g_saveFailed && !g_savePartial)\n\t\tlibraryDropSave(g_app.directory.c_str());\n\tg_quit = discard || (save && saveFiles());\n\tif (save || discard || cancel)\n\t{\n\t\tg_askClose = false;\n\t\tImGui::CloseCurrentPopup();\n\t}\n\tImGui::EndPopup();\n}",
+    "comments": {
+      "2": "Открывает модальное окно подтверждения выхода, если есть несохранённые изменения.",
+      "9": "Если прошлое сохранение оборвалось после частичной записи, предупреждает о дозаписи при следующем запуске.",
+      "19": "При Discard очищает незавершённый журнал, если файлы таблиц ещё не были заменены."
+    }
+  },
+  "src_gui_guiMain_cpp__drawStats": {
+    "file": "src/gui/guiMain.cpp",
+    "startLine": 212,
+    "endLine": 228,
+    "code": "static void drawStats(void)\n{\n\tconst Library *library = &g_app.library;\n\tLibraryStatistics stats;\n\tlibraryStatistics(library, &stats);\n\tif (library->bookCount == 0)\n\t\tImGui::TextUnformatted(\n\t\t\t\"Books: 0    Total value: 0.00 EUR    Avg price: none (empty library)\");\n\telse\n\t\tImGui::Text(\"Books: %zu    Total value: %s EUR    Avg price: %s EUR\", library->bookCount,\n\t\t\t\t\tformatPrice(stats.totalCents).c_str(), formatPrice(stats.averageCents).c_str());\n\tif (stats.borrowedCount == 0)\n\t\tImGui::TextUnformatted(\"Loans: 0    Loan value: none (no loans)\");\n\telse\n\t\tImGui::Text(\"Loans: %zu    Loan value: %s EUR\", stats.borrowedCount,\n\t\t\t\t\tformatPrice(stats.borrowedCents).c_str());\n}",
+    "comments": {
+      "4": "Запрашивает агрегированную статистику у ядра и выводит две строки: по каталогу и по выдачам."
+    }
+  },
+  "src_gui_guiMain_cpp__drawFrame": {
+    "file": "src/gui/guiMain.cpp",
+    "startLine": 230,
+    "endLine": 271,
+    "code": "static void drawFrame(void)\n{\n\tconst ImGuiIO &io = ImGui::GetIO();\n\tconst float top = g_failedStartup ? 0.0f : ImGui::GetFrameHeight();\n\tif (!g_failedStartup)\n\t\tdrawMenuBar();\n\tImGui::SetNextWindowPos(ImVec2(0.0f, top));\n\tImGui::SetNextWindowSize(ImVec2(io.DisplaySize.x, io.DisplaySize.y - top));\n\tImGui::Begin(\"##library\", NULL,\n\t\t\t\t ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove |\n\t\t\t\t\t ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoBringToFrontOnFocus |\n\t\t\t\t\t ImGuiWindowFlags_NoScrollbar);\n\tif (g_failedStartup)\n\t{\n\t\tImGui::TextColored(GUI_RED, \"Could not open the library.\");\n\t\tImGui::TextWrapped(\"Directory: %s\", g_app.directory.c_str());\n\t\tImGui::PushStyleColor(ImGuiCol_Text, GUI_RED);\n\t\tImGui::TextWrapped(\"%s\", g_failError.c_str());\n\t\tImGui::PopStyleColor();\n\t\tif (ImGui::Button(\"Exit\", GUI_BUTTON))\n\t\t\tglfwSetWindowShouldClose(g_window, GLFW_TRUE);\n\t\tImGui::End();\n\t\treturn;\n\t}\n\tconst ImVec2 region = ImGui::GetContentRegionAvail();\n\tconst float statsH = ImGui::GetTextLineHeightWithSpacing() * STATS_LINES + GUI_PAD * 2.0f;\n\tfloat paneH = region.y - statsH - GUI_PAD;\n\tif (paneH < MIN_PANE_H)\n\t\tpaneH = MIN_PANE_H;\n\tImGui::BeginChild(\"BooksPane\", ImVec2((region.x - GUI_PAD) * 0.5f, paneH),\n\t\t\t\t\t  ImGuiChildFlags_Borders);\n\tguiRecordsDrawPane(PaneId::Books);\n\tImGui::EndChild();\n\tImGui::SameLine(0.0f, GUI_PAD);\n\tImGui::BeginChild(\"ReadersPane\", ImVec2(0.0f, paneH), ImGuiChildFlags_Borders);\n\tguiRecordsDrawPane(PaneId::Readers);\n\tImGui::EndChild();\n\tdrawStats();\n\tguiRecordsDrawDialogs();\n\tdrawUnsaved();\n\tImGui::End();\n}",
+    "comments": {
+      "4": "Рисует главное меню и полноэкранное окно-контейнер без заголовка.",
+      "12": "При ошибке запуска показывает экран диагностики с путём к каталогу и кнопкой Exit.",
+      "24": "Делит рабочую область поровну между панелями книг и читателей, оставляя место под статистику и диалоги."
+    }
+  },
+  "src_gui_guiMain_cpp__onClose": {
+    "file": "src/gui/guiMain.cpp",
+    "startLine": 277,
+    "endLine": 283,
+    "code": "static void onClose(GLFWwindow *window)\n{\n\tif (g_failedStartup)\n\t\treturn;\n\tglfwSetWindowShouldClose(window, GLFW_FALSE);\n\taskClose();\n}",
+    "comments": {
+      "4": "Перехватывает системное закрытие окна GLFW, чтобы сначала проверить несохранённые изменения."
+    }
+  },
+  "src_gui_guiMain_cpp__onError": {
+    "file": "src/gui/guiMain.cpp",
+    "startLine": 285,
+    "endLine": 288,
+    "code": "static void onError(int code, const char *text)\n{\n\tfprintf(stderr, \"GLFW error %d: %s\\n\", code, text);\n}",
+    "comments": {
+      "2": "Выводит диагностику ошибок GLFW в stderr."
+    }
+  },
+  "src_gui_guiMain_cpp__renderFrame": {
+    "file": "src/gui/guiMain.cpp",
+    "startLine": 290,
+    "endLine": 305,
+    "code": "static void renderFrame(void)\n{\n\tImGui_ImplOpenGL3_NewFrame();\n\tImGui_ImplGlfw_NewFrame();\n\tImGui::NewFrame();\n\tdrawFrame();\n\tImGui::Render();\n\tint width = 0;\n\tint height = 0;\n\tglfwGetFramebufferSize(g_window, &width, &height);\n\tglViewport(0, 0, width, height);\n\tglClearColor(CLEAR_COLOR.x, CLEAR_COLOR.y, CLEAR_COLOR.z, CLEAR_COLOR.w);\n\tglClear(GL_COLOR_BUFFER_BIT);\n\tImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());\n\tglfwSwapBuffers(g_window);\n}",
+    "comments": {
+      "2": "Начинает кадр ImGui/OpenGL, строит интерфейс в drawFrame и отправляет списки отрисовки в GPU.",
+      "9": "Очищает буфер кадра по текущему размеру окна и меняет буферы местами."
+    }
+  },
+  "src_gui_guiMain_cpp__openWindow": {
+    "file": "src/gui/guiMain.cpp",
+    "startLine": 307,
+    "endLine": 320,
+    "code": "static bool openWindow(void)\n{\n\tglfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, GL_MAJOR);\n\tglfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, GL_MINOR);\n\tglfwWindowHint(GLFW_SCALE_TO_MONITOR, GLFW_TRUE);\n\tglfwWindowHint(GLFW_MAXIMIZED, GLFW_TRUE);\n\tg_window = glfwCreateWindow(GUI_WINDOW_WIDTH, GUI_WINDOW_HEIGHT, \"Library\", NULL, NULL);\n\tif (g_window == NULL)\n\t\treturn false;\n\tglfwMakeContextCurrent(g_window);\n\tglfwSwapInterval(1);\n\tglfwSetWindowCloseCallback(g_window, onClose);\n\treturn true;\n}",
+    "comments": {
+      "2": "Настраивает контекст OpenGL, DPI-масштабирование и создаёт развёрнутое окно GLFW.",
+      "9": "Активирует контекст, включает вертикальную синхронизацию и привязывает обработчик закрытия."
+    }
+  },
+  "src_gui_guiMain_cpp__initImGui": {
+    "file": "src/gui/guiMain.cpp",
+    "startLine": 322,
+    "endLine": 349,
+    "code": "static bool initImGui(void)\n{\n\tIMGUI_CHECKVERSION();\n\tImGui::CreateContext();\n\tImGuiIO &io = ImGui::GetIO();\n\tstd::error_code code;\n\tio.IniFilename = NULL;\n\tio.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;\n\tfor (const char *file : FONT_FILES)\n\t{\n\t\tif (std::filesystem::is_regular_file(file, code) &&\n\t\t\tio.Fonts->AddFontFromFileTTF(file, GUI_FONT) != NULL)\n\t\t\tbreak;\n\t}\n\tImGui::StyleColorsDark();\n\tfloat scale = 1.0f;\n\tglfwGetWindowContentScale(g_window, &scale, NULL);\n\tif (scale <= 0.0f)\n\t\tscale = 1.0f;\n\tImGuiStyle &style = ImGui::GetStyle();\n\tstyle.FontSizeBase = GUI_FONT;\n\tstyle.ScaleAllSizes(scale);\n\tstyle.FontScaleDpi = scale;\n\tglfwSetWindowSizeLimits(g_window, (int)((float)GUI_MIN_WINDOW_WIDTH * scale),\n\t\t\t\t\t\t\t(int)((float)GUI_MIN_WINDOW_HEIGHT * scale), GLFW_DONT_CARE,\n\t\t\t\t\t\t\tGLFW_DONT_CARE);\n\treturn ImGui_ImplGlfw_InitForOpenGL(g_window, true) && ImGui_ImplOpenGL3_Init(GLSL_VERSION);\n}",
+    "comments": {
+      "3": "Создаёт контекст ImGui, отключает сохранение imgui.ini и включает навигацию с клавиатуры.",
+      "8": "Подбирает первый доступный системный TTF-шрифт из списка FONT_FILES.",
+      "15": "Масштабирует интерфейс и минимальный размер окна под текущий DPI монитора.",
+      "26": "Инициализирует бэкенды GLFW и OpenGL 3 для ImGui."
+    }
+  },
+  "src_gui_guiMain_cpp__prepareLibrary": {
+    "file": "src/gui/guiMain.cpp",
+    "startLine": 351,
+    "endLine": 374,
+    "code": "static int prepareLibrary(const char *directory, bool requireExisting)\n{\n\tstd::error_code code;\n\tchar error[ERROR_CAPACITY];\n\tRecoveryNote note = RecoveryNone;\n\tg_app.directory = directory;\n\tif (!requireExisting)\n\t\tstd::filesystem::create_directory(directory, code);\n\tif (!std::filesystem::is_directory(directory, code))\n\t\tg_failError = requireExisting ? \"The data folder was not found.\"\n\t\t\t\t\t\t\t\t\t  : \"The data folder cannot be created.\";\n\telse if (libraryLoad(&g_app.library, directory, &note, error))\n\t{\n\t\tlibraryRefreshView(&g_app.library, &g_app.books);\n\t\tlibraryRefreshView(&g_app.library, &g_app.readers);\n\t\tsetCountStatus(RECOVERY_TEXT[note], \"Loaded\");\n\t\tguiRecordsSync();\n\t\treturn 0;\n\t}\n\telse\n\t\tg_failError = error;\n\tg_failedStartup = true;\n\treturn 1;\n}",
+    "comments": {
+      "6": "При запуске с каталогом по умолчанию создаёт папку, при явном аргументе требует её существования.",
+      "11": "Загружает данные, обновляет оба представления и выводит статус с заметкой о восстановлении WAL.",
+      "21": "При любой ошибке переводит приложение в режим экрана ошибки запуска."
+    }
+  },
+  "src_gui_guiMain_cpp__runLoop": {
+    "file": "src/gui/guiMain.cpp",
+    "startLine": 376,
+    "endLine": 386,
+    "code": "static void runLoop(void)\n{\n\twhile (!glfwWindowShouldClose(g_window))\n\t{\n\t\tglfwWaitEventsTimeout(FRAME_WAIT_SECONDS);\n\t\tif (!g_failedStartup && g_quit)\n\t\t\tbreak;\n\t\tif (glfwGetWindowAttrib(g_window, GLFW_ICONIFIED) == 0)\n\t\t\trenderFrame();\n\t}\n}",
+    "comments": {
+      "4": "Ждёт события с таймаутом, чтобы не нагружать CPU в простое, и пропускает рендер свёрнутого окна."
+    }
+  },
+  "src_gui_guiMain_cpp__main": {
+    "file": "src/gui/guiMain.cpp",
+    "startLine": 388,
+    "endLine": 408,
+    "code": "int main(int argc, char *argv[])\n{\n\tconst char *directory = argc >= 2 ? argv[1] : \"data\";\n\tint failCode = 1;\n\tglfwSetErrorCallback(onError);\n\tif (!glfwInit())\n\t\treturn 1;\n\tif (openWindow() && initImGui())\n\t{\n\t\tfailCode = prepareLibrary(directory, argc >= 2);\n\t\trunLoop();\n\t\tImGui_ImplOpenGL3_Shutdown();\n\t\tImGui_ImplGlfw_Shutdown();\n\t}\n\telse\n\t\tfputs(\"Failed to start the user interface.\\n\", stderr);\n\tif (ImGui::GetCurrentContext() != NULL)\n\t\tImGui::DestroyContext();\n\tglfwTerminate();\n\treturn failCode;\n}",
+    "comments": {
+      "2": "Берёт каталог данных из аргумента командной строки или использует \"data\" по умолчанию.",
+      "7": "Инициализирует окно и ImGui, загружает библиотеку, запускает главный цикл и освобождает ресурсы."
+    }
+  },
+  "src_gui_guiRecords_cpp__page": {
+    "file": "src/gui/guiRecords.cpp",
+    "startLine": 140,
+    "endLine": 143,
+    "code": "static RecordPage &page(PaneId id)\n{\n\treturn g_pages[static_cast<size_t>(id)];\n}",
+    "comments": {
+      "2": "Возвращает состояние панели (фильтры и выделение) по идентификатору PaneId."
+    }
+  },
+  "src_gui_guiRecords_cpp__pane": {
+    "file": "src/gui/guiRecords.cpp",
+    "startLine": 145,
+    "endLine": 148,
+    "code": "static const PaneInfo &pane(PaneId id)\n{\n\treturn PANES[static_cast<size_t>(id)];\n}",
+    "comments": {
+      "2": "Возвращает таблицу метаданных (названия и подписи) для выбранной панели."
+    }
+  },
+  "src_gui_guiRecords_cpp__isBooks": {
+    "file": "src/gui/guiRecords.cpp",
+    "startLine": 150,
+    "endLine": 153,
+    "code": "static bool isBooks(PaneId id)\n{\n\treturn id == PaneId::Books;\n}",
+    "comments": {
+      "2": "Удобный предикат для ветвления между панелью книг и панелью читателей."
+    }
+  },
+  "src_gui_guiRecords_cpp__shownCount": {
+    "file": "src/gui/guiRecords.cpp",
+    "startLine": 155,
+    "endLine": 158,
+    "code": "static size_t shownCount(PaneId id)\n{\n\treturn isBooks(id) ? g_app.books.count : g_app.readers.count;\n}",
+    "comments": {
+      "2": "Возвращает число отфильтрованных записей, отображаемых сейчас в панели."
+    }
+  },
+  "src_gui_guiRecords_cpp__totalCount": {
+    "file": "src/gui/guiRecords.cpp",
+    "startLine": 160,
+    "endLine": 163,
+    "code": "static size_t totalCount(PaneId id)\n{\n\treturn isBooks(id) ? g_app.library.bookCount : g_app.library.readerCount;\n}",
+    "comments": {
+      "2": "Возвращает общее число записей в ядре без учёта фильтра."
+    }
+  },
+  "src_gui_guiRecords_cpp__rowKey": {
+    "file": "src/gui/guiRecords.cpp",
+    "startLine": 165,
+    "endLine": 172,
+    "code": "static const char *rowKey(PaneId id, size_t i)\n{\n\tif (i >= shownCount(id))\n\t\treturn nullptr;\n\tif (isBooks(id))\n\t\treturn g_app.library.books[g_app.books.indexes[i]].isbn;\n\treturn g_app.library.readers[g_app.readers.indexes[i]].code;\n}",
+    "comments": {
+      "2": "Преобразует видимый номер строки i через массив индексов представления в ключ (ISBN или код читателя)."
+    }
+  },
+  "src_gui_guiRecords_cpp__shownHasKey": {
+    "file": "src/gui/guiRecords.cpp",
+    "startLine": 174,
+    "endLine": 182,
+    "code": "static bool shownHasKey(PaneId id, const std::string &key)\n{\n\tfor (size_t i = 0; i < shownCount(id); ++i)\n\t{\n\t\tif (key == rowKey(id, i))\n\t\t\treturn true;\n\t}\n\treturn false;\n}",
+    "comments": {
+      "2": "Проверяет, остаётся ли запись с указанным ключом в текущей отфильтрованной выборке."
+    }
+  },
+  "src_gui_guiRecords_cpp__guiRecordsSync": {
+    "file": "src/gui/guiRecords.cpp",
+    "startLine": 184,
+    "endLine": 194,
+    "code": "void guiRecordsSync(void)\n{\n\tfor (PaneId id : {PaneId::Books, PaneId::Readers})\n\t{\n\t\tRecordPage &p = page(id);\n\t\tif (!p.selected.empty() && shownHasKey(id, p.selected))\n\t\t\tcontinue;\n\t\tconst char *first = rowKey(id, 0);\n\t\tp.selected = first != nullptr ? first : \"\";\n\t}\n}",
+    "comments": {
+      "2": "Для обеих панелей сохраняет текущее выделение, если оно ещё видно, иначе выбирает первую строку."
+    }
+  },
+  "src_gui_guiRecords_cpp__guiRecordsCloseDialogs": {
+    "file": "src/gui/guiRecords.cpp",
+    "startLine": 196,
+    "endLine": 199,
+    "code": "void guiRecordsCloseDialogs(void)\n{\n\tg_dialog = {};\n}",
+    "comments": {
+      "2": "Сбрасывает состояние модального диалога, закрывая любое открытое окно."
+    }
+  },
+  "src_gui_guiRecords_cpp__parseBounds": {
+    "file": "src/gui/guiRecords.cpp",
+    "startLine": 201,
+    "endLine": 213,
+    "code": "static bool parseBounds(const char *fromText, const char *toText, Range *range, ParseValue parse,\n\t\t\t\t\t\tconst char *badFrom, const char *badTo, char *error)\n{\n\tRange next;\n\tif (fromText[0] != '\\0' && !parse(fromText, &next.from))\n\t\treturn failf(error, \"%s\", badFrom);\n\tif (toText[0] != '\\0' && !parse(toText, &next.to))\n\t\treturn failf(error, \"%s\", badTo);\n\tif (fromText[0] != '\\0' && toText[0] != '\\0' && next.from > next.to)\n\t\treturn failf(error, \"%s\", BAD_ORDER);\n\t*range = next;\n\treturn true;\n}",
+    "comments": {
+      "4": "Разбирает непустые нижнюю и верхнюю границы с помощью переданной функции parse.",
+      "8": "Проверяет, что нижняя граница не больше верхней, и записывает результат в *range."
+    }
+  },
+  "src_gui_guiRecords_cpp__bookFilter": {
+    "file": "src/gui/guiRecords.cpp",
+    "startLine": 215,
+    "endLine": 225,
+    "code": "static bool bookFilter(const RecordPage &p, BookFilter *filter, char *error)\n{\n\tif (p.kind == FindRangeA)\n\t\treturn parseBounds(p.boundA.c_str(), p.boundB.c_str(), &filter->years, parseIntText,\n\t\t\t\t\t\t   BAD_YEAR_FROM, BAD_YEAR_TO, error);\n\tif (p.kind == FindRangeB)\n\t\treturn parseBounds(p.boundA.c_str(), p.boundB.c_str(), &filter->prices, parsePrice,\n\t\t\t\t\t\t   BAD_PRICE_FROM, BAD_PRICE_TO, error);\n\tfilter->title = p.query;\n\treturn true;\n}",
+    "comments": {
+      "2": "Собирает BookFilter из полей панели поиска в зависимости от режима (год, цена или название)."
+    }
+  },
+  "src_gui_guiRecords_cpp__parseDates": {
+    "file": "src/gui/guiRecords.cpp",
+    "startLine": 227,
+    "endLine": 238,
+    "code": "static bool parseDates(const char *fromText, const char *toText, DateRange *range, char *error)\n{\n\tDateRange next;\n\tif (fromText[0] != '\\0' && !parseDate(fromText, &next.from))\n\t\treturn failf(error, \"%s\", BAD_DATE);\n\tif (toText[0] != '\\0' && !parseDate(toText, &next.to))\n\t\treturn failf(error, \"%s\", BAD_DATE);\n\tif (fromText[0] != '\\0' && toText[0] != '\\0' && compareDate(next.from, next.to) > 0)\n\t\treturn failf(error, \"%s\", BAD_ORDER);\n\t*range = next;\n\treturn true;\n}",
+    "comments": {
+      "3": "Разбирает границы диапазона дат в формате DD.MM.YYYY и проверяет, что начало не позже конца."
+    }
+  },
+  "src_gui_guiRecords_cpp__readerFilter": {
+    "file": "src/gui/guiRecords.cpp",
+    "startLine": 240,
+    "endLine": 249,
+    "code": "static bool readerFilter(const RecordPage &p, ReaderFilter *filter, char *error)\n{\n\tif (p.kind == FindRangeB)\n\t\treturn parseDates(p.boundA.c_str(), p.boundB.c_str(), &filter->dates, error);\n\tif (p.kind == FindRangeA)\n\t\tfilter->name = p.query;\n\telse\n\t\tfilter->surname = p.query;\n\treturn true;\n}",
+    "comments": {
+      "2": "Формирует ReaderFilter по выбранному режиму поиска (даты выдачи, имя или фамилия)."
+    }
+  },
+  "src_gui_guiRecords_cpp__runSearch": {
+    "file": "src/gui/guiRecords.cpp",
+    "startLine": 251,
+    "endLine": 280,
+    "code": "static void runSearch(PaneId id)\n{\n\tchar error[ERROR_CAPACITY];\n\tif (isBooks(id))\n\t{\n\t\tBookFilter next = {};\n\t\tif (!bookFilter(page(id), &next, error))\n\t\t{\n\t\t\tguiSetStatus(false, error);\n\t\t\treturn;\n\t\t}\n\t\tg_app.books.filter = next;\n\t\tlibraryRefreshView(&g_app.library, &g_app.books);\n\t}\n\telse\n\t{\n\t\tReaderFilter next = {};\n\t\tif (!readerFilter(page(id), &next, error))\n\t\t{\n\t\t\tguiSetStatus(false, error);\n\t\t\treturn;\n\t\t}\n\t\tg_app.readers.filter = next;\n\t\tlibraryRefreshView(&g_app.library, &g_app.readers);\n\t}\n\tguiRecordsSync();\n\tguiSetStatus(true, format(\"Showing %zu of %zu %s.\", shownCount(id), totalCount(id),\n\t\t\t\t\t\t\t  pluralWord(totalCount(id), pane(id).one, pane(id).many))\n\t\t\t\t\t\t   .c_str());\n}",
+    "comments": {
+      "3": "Собирает и валидирует фильтр для книг или читателей; при ошибке выводит сообщение в статус.",
+      "25": "Синхронизирует выделение и сообщает в статусе, сколько записей показано из общего числа."
+    }
+  },
+  "src_gui_guiRecords_cpp__formDate": {
+    "file": "src/gui/guiRecords.cpp",
+    "startLine": 282,
+    "endLine": 285,
+    "code": "static std::string formDate(Date date)\n{\n\treturn isEmptyDate(date) ? std::string() : formatDate(date);\n}",
+    "comments": {
+      "2": "Пустую дату отдаёт пустой строкой для поля ввода формы, а заданную форматирует через formatDate."
+    }
+  },
+  "src_gui_guiRecords_cpp__beginForm": {
+    "file": "src/gui/guiRecords.cpp",
+    "startLine": 287,
+    "endLine": 317,
+    "code": "static void beginForm(PaneId id, Modal modal)\n{\n\tRecordDialog next;\n\tnext.pane = id;\n\tnext.modal = modal;\n\tif (modal == Modal::Edit)\n\t{\n\t\tnext.key = page(id).selected;\n\t\tif (isBooks(id))\n\t\t{\n\t\t\tconst Book *book = libraryBookByIsbn(&g_app.library, next.key.c_str());\n\t\t\tif (book == nullptr)\n\t\t\t\treturn;\n\t\t\tnext.book = {book->isbn, book->title, std::to_string(book->year),\n\t\t\t\t\t\t formatPrice(book->priceCents), static_cast<int>(book->genre)};\n\t\t}\n\t\telse\n\t\t{\n\t\t\tconst Reader *reader = libraryReaderByCode(&g_app.library, next.key.c_str());\n\t\t\tif (reader == nullptr)\n\t\t\t\treturn;\n\t\t\tnext.reader = {reader->code,\n\t\t\t\t\t\t   reader->surname,\n\t\t\t\t\t\t   reader->name,\n\t\t\t\t\t\t   reader->loan.bookIsbn,\n\t\t\t\t\t\t   formDate(reader->loan.borrowed),\n\t\t\t\t\t\t   formDate(reader->loan.returned)};\n\t\t}\n\t}\n\tg_dialog = next;\n}",
+    "comments": {
+      "5": "В режиме редактирования предзаполняет поля формы текущими значениями выбранной книги или читателя.",
+      "29": "Активирует подготовленный диалог в глобальном состоянии g_dialog."
+    }
+  },
+  "src_gui_guiRecords_cpp__copyText": {
+    "file": "src/gui/guiRecords.cpp",
+    "startLine": 319,
+    "endLine": 325,
+    "code": "template <size_t N> static void copyText(char (&target)[N], const std::string &text)\n{\n\tconst size_t length = std::strlen(text.c_str());\n\tconst size_t count = length < N ? length : N;\n\tstd::memcpy(target, text.c_str(), count);\n\tstd::memset(target + count, 0, N - count);\n}",
+    "comments": {
+      "2": "Копирует строку в фиксированный char-буфер и обнуляет остаток, не оставляя мусорных байтов."
+    }
+  },
+  "src_gui_guiRecords_cpp__copyFormText": {
+    "file": "src/gui/guiRecords.cpp",
+    "startLine": 327,
+    "endLine": 335,
+    "code": "template <size_t N>\nstatic bool copyFormText(char (&target)[N], const std::string &text, const char *fieldName,\n\t\t\t\t\t\t char *error)\n{\n\tif (std::strlen(text.c_str()) >= N)\n\t\treturn failf(error, \"The %s is too long.\", fieldName);\n\tcopyText(target, text);\n\treturn true;\n}",
+    "comments": {
+      "4": "Проверяет, поместится ли строка с завершающим нулём в буфер размера N, затем копирует её."
+    }
+  },
+  "src_gui_guiRecords_cpp__submitBook": {
+    "file": "src/gui/guiRecords.cpp",
+    "startLine": 337,
+    "endLine": 357,
+    "code": "static bool submitBook(const RecordDialog &dialog, char *error)\n{\n\tconst BookForm &form = dialog.book;\n\tBook book = {};\n\tif (!copyFormText(book.isbn, dialog.modal == Modal::Edit ? dialog.key : form.isbn, \"ISBN\",\n\t\t\t\t\t  error) ||\n\t\t!libraryCheckIsbn(book.isbn, error))\n\t\treturn false;\n\tif (!copyFormText(book.title, form.title, \"book title\", error) ||\n\t\t!libraryCheckBookTitle(book.title, error))\n\t\treturn false;\n\tif (!parseIntText(form.year.c_str(), &book.year))\n\t\treturn failf(error, \"Year is not a whole number.\");\n\tif (!parsePrice(form.price.c_str(), &book.priceCents))\n\t\treturn failf(error, \"Price is not a valid price.\");\n\tif (form.genre < 0 || static_cast<unsigned>(form.genre) >= GENRE_COUNT)\n\t\treturn failf(error, \"Choose a genre.\");\n\tbook.genre = static_cast<Genre>(form.genre);\n\treturn dialog.modal == Modal::Add ? libraryAddBook(&g_app.library, &book, error)\n\t\t\t\t\t\t\t\t\t  : libraryEditBook(&g_app.library, &book, error);\n}",
+    "comments": {
+      "4": "Копирует поля формы в Book; при редактировании использует сохранённый неизменный ISBN из dialog.key.",
+      "11": "Разбирает год, цену в центах и проверяет выбранный жанр.",
+      "18": "Вызывает libraryAddBook или libraryEditBook в зависимости от режима формы."
+    }
+  },
+  "src_gui_guiRecords_cpp__submitReader": {
+    "file": "src/gui/guiRecords.cpp",
+    "startLine": 359,
+    "endLine": 378,
+    "code": "static bool submitReader(const RecordDialog &dialog, char *error)\n{\n\tconst ReaderForm &form = dialog.reader;\n\tReader reader = {};\n\tif (!copyFormText(reader.code, dialog.modal == Modal::Edit ? dialog.key : form.code,\n\t\t\t\t\t  \"reader code\", error) ||\n\t\t!copyFormText(reader.surname, form.surname, \"reader surname\", error) ||\n\t\t!copyFormText(reader.name, form.name, \"reader name\", error) ||\n\t\t!copyFormText(reader.loan.bookIsbn, form.bookIsbn, \"ISBN\", error))\n\t\treturn false;\n\tif (!form.bookIsbn.empty())\n\t{\n\t\tif (!parseDate(form.dateBorrowed.c_str(), &reader.loan.borrowed))\n\t\t\treturn failf(error, \"The date borrowed is not a valid date.\");\n\t\tif (!parseDate(form.returnDate.c_str(), &reader.loan.returned))\n\t\t\treturn failf(error, \"The return date is not a valid date.\");\n\t}\n\treturn dialog.modal == Modal::Add ? libraryAddReader(&g_app.library, &reader, error)\n\t\t\t\t\t\t\t\t\t  : libraryEditReader(&g_app.library, &reader, error);\n}",
+    "comments": {
+      "4": "Копирует текстовые поля формы в структуру Reader.",
+      "10": "Если указан ISBN выданной книги, дополнительно разбирает обе даты выдачи и возврата.",
+      "17": "Передаёт заполненную структуру в ядро для добавления или редактирования."
+    }
+  },
+  "src_gui_guiRecords_cpp__submitRecord": {
+    "file": "src/gui/guiRecords.cpp",
+    "startLine": 380,
+    "endLine": 393,
+    "code": "static bool submitRecord(char *error)\n{\n\tconst PaneId id = g_dialog.pane;\n\tconst bool ok = isBooks(id) ? submitBook(g_dialog, error) : submitReader(g_dialog, error);\n\tif (!ok)\n\t\treturn false;\n\tpage(id).selected =\n\t\tg_dialog.modal == Modal::Edit\n\t\t\t? g_dialog.key.c_str()\n\t\t\t: (isBooks(id) ? g_dialog.book.isbn.c_str() : g_dialog.reader.code.c_str());\n\tguiRecordsCloseDialogs();\n\tguiComplete(nullptr);\n\treturn true;\n}",
+    "comments": {
+      "3": "Отправляет форму книги или читателя; при успехе выделяет сохранённую запись, закрывает диалог и обновляет виды."
+    }
+  },
+  "src_gui_guiRecords_cpp__fieldLabel": {
+    "file": "src/gui/guiRecords.cpp",
+    "startLine": 395,
+    "endLine": 401,
+    "code": "static void fieldLabel(const char *label)\n{\n\tImGui::AlignTextToFramePadding();\n\tImGui::TextUnformatted(label);\n\tImGui::SameLine(LABEL_WIDTH);\n\tImGui::SetNextItemWidth(FIELD_WIDTH);\n}",
+    "comments": {
+      "2": "Выравнивает подпись поля по базовой линии и задаёт единую ширину для следующего виджета ввода."
+    }
+  },
+  "src_gui_guiRecords_cpp__textField": {
+    "file": "src/gui/guiRecords.cpp",
+    "startLine": 403,
+    "endLine": 411,
+    "code": "static bool textField(const char *label, std::string &value, bool locked = false)\n{\n\tfieldLabel(label);\n\tImGui::PushID(label);\n\tconst bool changed =\n\t\tImGui::InputTextWithHint(\"##v\", label, &value, locked ? ImGuiInputTextFlags_ReadOnly : 0);\n\tImGui::PopID();\n\treturn changed;\n}",
+    "comments": {
+      "4": "Рисует текстовое поле с подсказкой; при locked делает его только для чтения (для ключа при редактировании)."
+    }
+  },
+  "src_gui_guiRecords_cpp__drawBookForm": {
+    "file": "src/gui/guiRecords.cpp",
+    "startLine": 413,
+    "endLine": 424,
+    "code": "static void drawBookForm(BookForm &form, bool editing)\n{\n\tbool changed = textField(\"ISBN\", form.isbn, editing);\n\tchanged = textField(\"Title\", form.title) || changed;\n\tchanged = textField(\"Year\", form.year) || changed;\n\tchanged = textField(\"Price\", form.price) || changed;\n\tfieldLabel(\"Genre\");\n\tchanged =\n\t\tImGui::Combo(\"##genre\", &form.genre, GENRE_NAMES, static_cast<int>(GENRE_COUNT)) || changed;\n\tif (changed)\n\t\tg_dialog.error.clear();\n}",
+    "comments": {
+      "2": "Рисует все поля формы книги и выбор жанра; любое изменение очищает прежнее сообщение об ошибке."
+    }
+  },
+  "src_gui_guiRecords_cpp__drawReaderForm": {
+    "file": "src/gui/guiRecords.cpp",
+    "startLine": 426,
+    "endLine": 436,
+    "code": "static void drawReaderForm(ReaderForm &form, bool editing)\n{\n\tbool changed = textField(\"Code\", form.code, editing);\n\tchanged = textField(\"Surname\", form.surname) || changed;\n\tchanged = textField(\"Name\", form.name) || changed;\n\tchanged = textField(\"Book ISBN\", form.bookIsbn) || changed;\n\tchanged = textField(\"Date borrowed\", form.dateBorrowed) || changed;\n\tchanged = textField(\"Return date\", form.returnDate) || changed;\n\tif (changed)\n\t\tg_dialog.error.clear();\n}",
+    "comments": {
+      "2": "Рисует поля читателя и выдачи; при правке любого поля сбрасывает текст ошибки диалога."
+    }
+  },
+  "src_gui_guiRecords_cpp__beginDelete": {
+    "file": "src/gui/guiRecords.cpp",
+    "startLine": 438,
+    "endLine": 456,
+    "code": "static void beginDelete(PaneId id, bool shown)\n{\n\tconst std::string key = page(id).selected;\n\tif (isBooks(id))\n\t{\n\t\tconst char *refusal =\n\t\t\tshown ? libraryShownBookDeleteRefusal(&g_app.library, &g_app.books.filter)\n\t\t\t\t  : libraryBookDeleteRefusal(&g_app.library, key.c_str());\n\t\tif (refusal != nullptr)\n\t\t{\n\t\t\tguiSetStatus(false, refusal);\n\t\t\treturn;\n\t\t}\n\t}\n\tg_dialog = {};\n\tg_dialog.pane = id;\n\tg_dialog.modal = shown ? Modal::Shown : Modal::Delete;\n\tg_dialog.key = key;\n}",
+    "comments": {
+      "3": "Для книг заранее проверяет в ядре запрет удаления выданных экземпляров и не открывает диалог при отказе.",
+      "14": "Готовит модальный диалог подтверждения одиночного или массового удаления."
+    }
+  },
+  "src_gui_guiRecords_cpp__deleteKeys": {
+    "file": "src/gui/guiRecords.cpp",
+    "startLine": 458,
+    "endLine": 461,
+    "code": "static const char *const *deleteKeys(PaneId id)\n{\n\treturn isBooks(id) ? BOOK_DELETE_KEYS : READER_DELETE_KEYS;\n}",
+    "comments": {
+      "2": "Возвращает массив подписей критериев удаления для книг или читателей."
+    }
+  },
+  "src_gui_guiRecords_cpp__criterionIsKey": {
+    "file": "src/gui/guiRecords.cpp",
+    "startLine": 463,
+    "endLine": 467,
+    "code": "static bool criterionIsKey(PaneId id, int key)\n{\n\treturn key == (isBooks(id) ? static_cast<int>(BookDeleteByIsbn)\n\t\t\t\t\t\t\t   : static_cast<int>(ReaderDeleteByCode));\n}",
+    "comments": {
+      "2": "Проверяет, является ли выбранный ключ удаления первичным ключом (ISBN или код читателя)."
+    }
+  },
+  "src_gui_guiRecords_cpp__criterionIsRange": {
+    "file": "src/gui/guiRecords.cpp",
+    "startLine": 469,
+    "endLine": 474,
+    "code": "static bool criterionIsRange(PaneId id, int key)\n{\n\treturn isBooks(id) ? key == static_cast<int>(BookDeleteByYear) ||\n\t\t\t\t\t\t\t key == static_cast<int>(BookDeleteByPrice)\n\t\t\t\t\t   : key == static_cast<int>(ReaderDeleteByBorrowed);\n}",
+    "comments": {
+      "2": "Определяет, требует ли выбранный ключ удаления пары полей диапазона (From/To) вместо одного значения."
+    }
+  },
+  "src_gui_guiRecords_cpp__capital": {
+    "file": "src/gui/guiRecords.cpp",
+    "startLine": 476,
+    "endLine": 482,
+    "code": "static std::string capital(const char *text)\n{\n\tstd::string word(text);\n\tif (!word.empty())\n\t\tword[0] = static_cast<char>(toupper(static_cast<unsigned char>(word[0])));\n\treturn word;\n}",
+    "comments": {
+      "3": "Делает первую букву строки заглавной для аккуратной подписи поля в форме."
+    }
+  },
+  "src_gui_guiRecords_cpp__deleteBounds": {
+    "file": "src/gui/guiRecords.cpp",
+    "startLine": 484,
+    "endLine": 502,
+    "code": "static bool deleteBounds(const RecordDialog &dialog, Range *range, DateRange *dates, char *error)\n{\n\tconst int key = dialog.deleteKey;\n\t*range = Range();\n\t*dates = DateRange();\n\tif (isBooks(dialog.pane))\n\t{\n\t\tif (key == static_cast<int>(BookDeleteByYear))\n\t\t\treturn parseBounds(dialog.boundA.c_str(), dialog.boundB.c_str(), range, parseIntText,\n\t\t\t\t\t\t\t   BAD_YEAR_FROM, BAD_YEAR_TO, error);\n\t\tif (key == static_cast<int>(BookDeleteByPrice))\n\t\t\treturn parseBounds(dialog.boundA.c_str(), dialog.boundB.c_str(), range, parsePrice,\n\t\t\t\t\t\t\t   BAD_PRICE_FROM, BAD_PRICE_TO, error);\n\t\treturn true;\n\t}\n\tif (key == static_cast<int>(ReaderDeleteByBorrowed))\n\t\treturn parseDates(dialog.boundA.c_str(), dialog.boundB.c_str(), dates, error);\n\treturn true;\n}",
+    "comments": {
+      "5": "Разбирает поля диапазона From/To для удаления по году, цене или дате выдачи."
+    }
+  },
+  "src_gui_guiRecords_cpp__criterionEmpty": {
+    "file": "src/gui/guiRecords.cpp",
+    "startLine": 504,
+    "endLine": 509,
+    "code": "static bool criterionEmpty(const RecordDialog &dialog)\n{\n\tif (criterionIsRange(dialog.pane, dialog.deleteKey))\n\t\treturn dialog.boundA.empty() && dialog.boundB.empty();\n\treturn dialog.value.empty();\n}",
+    "comments": {
+      "2": "Проверяет, пуст ли ввод критерия (оба поля для диапазона или строка значения для текста)."
+    }
+  },
+  "src_gui_guiRecords_cpp__updateDeleteMatches": {
+    "file": "src/gui/guiRecords.cpp",
+    "startLine": 511,
+    "endLine": 540,
+    "code": "static void updateDeleteMatches(RecordDialog &dialog)\n{\n\tchar error[ERROR_CAPACITY];\n\tRange range;\n\tDateRange dates;\n\tdialog.matched = 0;\n\tif (criterionEmpty(dialog))\n\t{\n\t\tdialog.error.clear();\n\t\treturn;\n\t}\n\tif (!deleteBounds(dialog, &range, &dates, error))\n\t{\n\t\tdialog.error = error;\n\t\treturn;\n\t}\n\tif (isBooks(dialog.pane))\n\t{\n\t\tdialog.matched =\n\t\t\tlibraryCountBooksBy(&g_app.library, static_cast<BookDeleteKey>(dialog.deleteKey),\n\t\t\t\t\t\t\t\tdialog.value.c_str(), range);\n\t}\n\telse\n\t{\n\t\tdialog.matched =\n\t\t\tlibraryCountReadersBy(&g_app.library, static_cast<ReaderDeleteKey>(dialog.deleteKey),\n\t\t\t\t\t\t\t\t  dialog.value.c_str(), dates);\n\t}\n\tdialog.error.clear();\n}",
+    "comments": {
+      "6": "При пустом критерии сбрасывает счётчик и ошибку, не обращаясь к ядру.",
+      "11": "Разбирает диапазон и запрашивает у ядра число подходящих записей для живого предпросмотра."
+    }
+  },
+  "src_gui_guiRecords_cpp__deleteByCriterion": {
+    "file": "src/gui/guiRecords.cpp",
+    "startLine": 542,
+    "endLine": 556,
+    "code": "static bool deleteByCriterion(const RecordDialog &dialog, size_t *deleted, char *error)\n{\n\tRange range;\n\tDateRange dates;\n\tchar message[ERROR_CAPACITY];\n\tif (!deleteBounds(dialog, &range, &dates, message))\n\t\treturn failf(error, \"%s\", message);\n\tif (isBooks(dialog.pane))\n\t{\n\t\treturn libraryDeleteBooksBy(&g_app.library, static_cast<BookDeleteKey>(dialog.deleteKey),\n\t\t\t\t\t\t\t\t\tdialog.value.c_str(), range, deleted, error);\n\t}\n\treturn libraryDeleteReadersBy(&g_app.library, static_cast<ReaderDeleteKey>(dialog.deleteKey),\n\t\t\t\t\t\t\t\t  dialog.value.c_str(), dates, deleted, error);\n}",
+    "comments": {
+      "5": "Проверяет границы диапазона и вызывает libraryDeleteBooksBy или libraryDeleteReadersBy."
+    }
+  },
+  "src_gui_guiRecords_cpp__beginDeleteBy": {
+    "file": "src/gui/guiRecords.cpp",
+    "startLine": 558,
+    "endLine": 568,
+    "code": "static void beginDeleteBy(PaneId id, int key)\n{\n\tRecordDialog next;\n\tnext.pane = id;\n\tnext.modal = Modal::By;\n\tnext.deleteKey = key;\n\tif (criterionIsKey(id, key))\n\t\tnext.value = page(id).selected;\n\tg_dialog = next;\n\tupdateDeleteMatches(g_dialog);\n}",
+    "comments": {
+      "6": "Если выбран ключ ISBN или код, подставляет текущую выделенную запись, затем сразу считает совпадения."
+    }
+  },
+  "src_gui_guiRecords_cpp__deleteRecords": {
+    "file": "src/gui/guiRecords.cpp",
+    "startLine": 570,
+    "endLine": 578,
+    "code": "static bool deleteRecords(const RecordDialog &dialog, char *error)\n{\n\tLibrary *library = &g_app.library;\n\tif (dialog.modal == Modal::Shown)\n\t\treturn isBooks(dialog.pane) ? libraryDeleteShown(library, &g_app.books.filter, error)\n\t\t\t\t\t\t\t\t\t: libraryDeleteShown(library, &g_app.readers.filter, error);\n\treturn isBooks(dialog.pane) ? libraryDeleteBook(library, dialog.key.c_str(), error)\n\t\t\t\t\t\t\t\t: libraryDeleteReader(library, dialog.key.c_str(), error);\n}",
+    "comments": {
+      "3": "Выполняет удаление показанных записей или одной выбранной записи через соответствующую функцию ядра."
+    }
+  },
+  "src_gui_guiRecords_cpp__deleteQuestion": {
+    "file": "src/gui/guiRecords.cpp",
+    "startLine": 580,
+    "endLine": 594,
+    "code": "static std::string deleteQuestion(const RecordDialog &dialog)\n{\n\tconst PaneId id = dialog.pane;\n\tconst size_t count = shownCount(id);\n\tconst char *key = dialog.key.c_str();\n\tif (dialog.modal == Modal::Shown)\n\t\treturn format(\"Delete %zu shown %s?\", count,\n\t\t\t\t\t  pluralWord(count, pane(id).one, pane(id).many));\n\tif (isBooks(id))\n\t\treturn format(\"Delete ISBN %s?\", key);\n\tconst Reader *reader = libraryReaderByCode(&g_app.library, key);\n\tif (reader != nullptr && reader->loan.bookIsbn[0] != '\\0')\n\t\treturn format(\"Delete reader %s and release their book?\", key);\n\treturn format(\"Delete reader %s?\", key);\n}",
+    "comments": {
+      "5": "Формирует текст подтверждения; для читателя с книгой на руках дополнительно предупреждает о её освобождении."
+    }
+  },
+  "src_gui_guiRecords_cpp__sortBooks": {
+    "file": "src/gui/guiRecords.cpp",
+    "startLine": 596,
+    "endLine": 601,
+    "code": "static void sortBooks(ImGuiID key, bool descending)\n{\n\tg_app.books.sortKey = static_cast<BookSortKey>(key);\n\tg_app.books.descending = descending;\n\tlibraryRefreshView(&g_app.library, &g_app.books);\n}",
+    "comments": {
+      "2": "Меняет ключ и направление сортировки книг и сразу обновляет представление."
+    }
+  },
+  "src_gui_guiRecords_cpp__sortReaders": {
+    "file": "src/gui/guiRecords.cpp",
+    "startLine": 603,
+    "endLine": 608,
+    "code": "static void sortReaders(ImGuiID key, bool descending)\n{\n\tg_app.readers.sortKey = static_cast<ReaderSortKey>(key);\n\tg_app.readers.descending = descending;\n\tlibraryRefreshView(&g_app.library, &g_app.readers);\n}",
+    "comments": {
+      "2": "Меняет ключ и направление сортировки читателей и сразу обновляет представление."
+    }
+  },
+  "src_gui_guiRecords_cpp__applySort": {
+    "file": "src/gui/guiRecords.cpp",
+    "startLine": 610,
+    "endLine": 625,
+    "code": "static void applySort(PaneId id)\n{\n\tImGuiTableSortSpecs *specs = ImGui::TableGetSortSpecs();\n\tif (specs == nullptr || !specs->SpecsDirty)\n\t\treturn;\n\tif (specs->SpecsCount > 0 && specs->Specs[0].ColumnUserID != 0)\n\t{\n\t\tconst ImGuiID key = specs->Specs[0].ColumnUserID;\n\t\tconst bool descending = specs->Specs[0].SortDirection == ImGuiSortDirection_Descending;\n\t\tif (isBooks(id))\n\t\t\tsortBooks(key, descending);\n\t\telse\n\t\t\tsortReaders(key, descending);\n\t}\n\tspecs->SpecsDirty = false;\n}",
+    "comments": {
+      "2": "Считывает флаг SpecsDirty из таблицы ImGui после клика по заголовку столбца и пересортировывает данные."
+    }
+  },
+  "src_gui_guiRecords_cpp__drawCells": {
+    "file": "src/gui/guiRecords.cpp",
+    "startLine": 627,
+    "endLine": 637,
+    "code": "static void drawCells(PaneId id, const char *const *cells, int count, bool selected)\n{\n\tif (ImGui::Selectable(cells[0], selected,\n\t\t\t\t\t\t  ImGuiSelectableFlags_SpanAllColumns | ImGuiSelectableFlags_AllowOverlap))\n\t\tpage(id).selected = cells[0];\n\tfor (int i = 1; i < count; ++i)\n\t{\n\t\tImGui::TableNextColumn();\n\t\tImGui::TextUnformatted(cells[i]);\n\t}\n}",
+    "comments": {
+      "2": "Первая ячейка рисуется как Selectable на всю ширину строки для выделения, остальные через TextUnformatted."
+    }
+  },
+  "src_gui_guiRecords_cpp__drawRow": {
+    "file": "src/gui/guiRecords.cpp",
+    "startLine": 639,
+    "endLine": 662,
+    "code": "static void drawRow(PaneId id, size_t row, bool selected)\n{\n\tif (isBooks(id))\n\t{\n\t\tconst Book *book = &g_app.library.books[g_app.books.indexes[row]];\n\t\tconst std::string year = std::to_string(book->year);\n\t\tconst std::string price = formatPrice(book->priceCents) + \" EUR\";\n\t\tconst char *cells[] = {book->isbn, book->title, year.c_str(), price.c_str(),\n\t\t\t\t\t\t\t   GENRE_NAMES[book->genre]};\n\t\tdrawCells(id, cells, IM_COUNTOF(cells), selected);\n\t\treturn;\n\t}\n\tconst Reader *reader = &g_app.library.readers[g_app.readers.indexes[row]];\n\tconst Loan *loan = &reader->loan;\n\tconst Book *held =\n\t\tloan->bookIsbn[0] != '\\0' ? libraryBookByIsbn(&g_app.library, loan->bookIsbn) : nullptr;\n\tconst std::string borrowed = formatDate(loan->borrowed);\n\tconst std::string returned = formatDate(loan->returned);\n\tconst char *title =\n\t\theld != nullptr ? held->title : (loan->bookIsbn[0] != '\\0' ? loan->bookIsbn : \"none\");\n\tconst char *cells[] = {reader->code, reader->surname,  reader->name,\n\t\t\t\t\t\t   title,\t\t borrowed.c_str(), returned.c_str()};\n\tdrawCells(id, cells, IM_COUNTOF(cells), selected);\n}",
+    "comments": {
+      "2": "Для книги форматирует год, цену и название жанра в массив ячеек.",
+      "12": "Для читателя подтягивает название выданной книги по ISBN (или \"none\") и форматирует даты выдачи и возврата."
+    }
+  },
+  "src_gui_guiRecords_cpp__syncSortColumn": {
+    "file": "src/gui/guiRecords.cpp",
+    "startLine": 664,
+    "endLine": 684,
+    "code": "static void syncSortColumn(PaneId id)\n{\n\tRecordPage &p = page(id);\n\tif (!p.syncSort)\n\t\treturn;\n\tp.syncSort = false;\n\tconst ImGuiID key = isBooks(id) ? static_cast<ImGuiID>(g_app.books.sortKey)\n\t\t\t\t\t\t\t\t\t: static_cast<ImGuiID>(g_app.readers.sortKey);\n\tconst bool descending = isBooks(id) ? g_app.books.descending : g_app.readers.descending;\n\tconst PaneInfo &info = pane(id);\n\tfor (int i = 0; i < info.columnCount; ++i)\n\t{\n\t\tif (info.columns[i].sortKey == key)\n\t\t{\n\t\t\tImGui::TableSetColumnSortDirection(\n\t\t\t\ti, descending ? ImGuiSortDirection_Descending : ImGuiSortDirection_Ascending,\n\t\t\t\tfalse);\n\t\t\treturn;\n\t\t}\n\t}\n}",
+    "comments": {
+      "3": "Когда сортировка изменена из главного меню, синхронизирует стрелку сортировки в заголовке таблицы ImGui."
+    }
+  },
+  "src_gui_guiRecords_cpp__drawTable": {
+    "file": "src/gui/guiRecords.cpp",
+    "startLine": 686,
+    "endLine": 725,
+    "code": "static void drawTable(PaneId id)\n{\n\tconst PaneInfo &info = pane(id);\n\tif (shownCount(id) == 0)\n\t{\n\t\tImGui::Text(totalCount(id) == 0 ? \"No %s yet.\" : \"No %s match the filter.\", info.many);\n\t\treturn;\n\t}\n\tconst ImGuiTableFlags flags = ImGuiTableFlags_Sortable | ImGuiTableFlags_ScrollX |\n\t\t\t\t\t\t\t\t  ImGuiTableFlags_ScrollY | ImGuiTableFlags_RowBg |\n\t\t\t\t\t\t\t\t  ImGuiTableFlags_Borders | ImGuiTableFlags_SizingStretchProp;\n\tconst float avail = ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ScrollbarSize;\n\tconst float innerWidth = std::max(TABLE_MIN_INNER_WIDTH, avail);\n\tif (!ImGui::BeginTable(info.many, info.columnCount, flags, ImVec2(0.0f, 0.0f), innerWidth))\n\t\treturn;\n\tfor (int i = 0; i < info.columnCount; ++i)\n\t{\n\t\tconst ColumnSpec &column = info.columns[i];\n\t\tImGui::TableSetupColumn(column.name, column.flags, column.width, column.sortKey);\n\t}\n\tsyncSortColumn(id);\n\tImGui::TableSetupScrollFreeze(1, 1);\n\tImGui::TableHeadersRow();\n\tapplySort(id);\n\tImGuiListClipper clipper;\n\tclipper.Begin(static_cast<int>(shownCount(id)));\n\twhile (clipper.Step())\n\t{\n\t\tfor (int row = clipper.DisplayStart; row < clipper.DisplayEnd; ++row)\n\t\t{\n\t\t\tconst char *key = rowKey(id, static_cast<size_t>(row));\n\t\t\tImGui::PushID(row);\n\t\t\tImGui::TableNextRow();\n\t\t\tImGui::TableNextColumn();\n\t\t\tdrawRow(id, static_cast<size_t>(row), key != nullptr && page(id).selected == key);\n\t\t\tImGui::PopID();\n\t\t}\n\t}\n\tImGui::EndTable();\n}",
+    "comments": {
+      "3": "Показывает сообщение о пустом списке или пустом результате фильтра, если строк нет.",
+      "15": "Настраивает столбцы, фиксирует заголовок и первую колонку, синхронизирует и применяет сортировку.",
+      "24": "Использует ImGuiListClipper, чтобы отрисовывать только видимые на экране строки таблицы."
+    }
+  },
+  "src_gui_guiRecords_cpp__drawSearchRow": {
+    "file": "src/gui/guiRecords.cpp",
+    "startLine": 727,
+    "endLine": 749,
+    "code": "static void drawSearchRow(PaneId id)\n{\n\tRecordPage &p = page(id);\n\tImGui::SetNextItemWidth(FIND_WIDTH);\n\tbool changed = ImGui::Combo(\"##find\", &p.kind, pane(id).find, FIND_KINDS);\n\tconst bool range = p.kind == FindRangeB || (isBooks(id) && p.kind == FindRangeA);\n\tImGui::SameLine();\n\tfloat width = ImGui::GetContentRegionAvail().x;\n\tif (range)\n\t{\n\t\twidth = (width - ImGui::GetStyle().ItemSpacing.x) * 0.5f;\n\t\tImGui::SetNextItemWidth(width);\n\t\tchanged |= ImGui::InputTextWithHint(\"##from\", \"from\", &p.boundA);\n\t\tImGui::SameLine();\n\t}\n\tImGui::SetNextItemWidth(width);\n\tif (range)\n\t\tchanged |= ImGui::InputTextWithHint(\"##to\", \"to\", &p.boundB);\n\telse\n\t\tchanged |= ImGui::InputTextWithHint(\"##query\", \"type to filter\", &p.query);\n\tif (changed)\n\t\trunSearch(id);\n}",
+    "comments": {
+      "4": "Переключает режим поиска (текст или диапазон) и показывает одно поле ввода или пару From/To.",
+      "20": "Любое изменение поля сразу запускает живую фильтрацию через runSearch."
+    }
+  },
+  "src_gui_guiRecords_cpp__drawToolbar": {
+    "file": "src/gui/guiRecords.cpp",
+    "startLine": 751,
+    "endLine": 769,
+    "code": "static void drawToolbar(PaneId id)\n{\n\tconst std::string shown = format(\"Shown (%zu)\", shownCount(id));\n\tif (ImGui::Button(\"Add\"))\n\t\tbeginForm(id, Modal::Add);\n\tImGui::SameLine();\n\tImGui::BeginDisabled(page(id).selected.empty());\n\tif (ImGui::Button(\"Edit\"))\n\t\tbeginForm(id, Modal::Edit);\n\tImGui::SameLine();\n\tif (ImGui::Button(\"Delete\"))\n\t\tbeginDelete(id, false);\n\tImGui::EndDisabled();\n\tImGui::SameLine();\n\tImGui::BeginDisabled(shownCount(id) == 0);\n\tif (ImGui::Button(shown.c_str()))\n\t\tbeginDelete(id, true);\n\tImGui::EndDisabled();\n}",
+    "comments": {
+      "3": "Рисует кнопки Add, Edit, Delete и Shown (удаление показанных), блокируя недоступные действия."
+    }
+  },
+  "src_gui_guiRecords_cpp__guiRecordsDrawPane": {
+    "file": "src/gui/guiRecords.cpp",
+    "startLine": 771,
+    "endLine": 777,
+    "code": "void guiRecordsDrawPane(PaneId id)\n{\n\tImGui::TextUnformatted(pane(id).title);\n\tdrawToolbar(id);\n\tdrawSearchRow(id);\n\tdrawTable(id);\n}",
+    "comments": {
+      "2": "Последовательно выводит заголовок панели, тулбар, строку поиска и таблицу записей."
+    }
+  },
+  "src_gui_guiRecords_cpp__guiRecordsShowAll": {
+    "file": "src/gui/guiRecords.cpp",
+    "startLine": 779,
+    "endLine": 786,
+    "code": "void guiRecordsShowAll(PaneId id)\n{\n\tRecordPage &p = page(id);\n\tp.query.clear();\n\tp.boundA.clear();\n\tp.boundB.clear();\n\trunSearch(id);\n}",
+    "comments": {
+      "2": "Очищает все поля фильтра панели и перезапускает поиск, показывая полный список."
+    }
+  },
+  "src_gui_guiRecords_cpp__guiRecordsOpenForm": {
+    "file": "src/gui/guiRecords.cpp",
+    "startLine": 788,
+    "endLine": 791,
+    "code": "void guiRecordsOpenForm(PaneId id, bool editing)\n{\n\tbeginForm(id, editing ? Modal::Edit : Modal::Add);\n}",
+    "comments": {
+      "2": "Внешняя точка входа для меню: открывает форму добавления или редактирования записи."
+    }
+  },
+  "src_gui_guiRecords_cpp__guiRecordsOpenDelete": {
+    "file": "src/gui/guiRecords.cpp",
+    "startLine": 793,
+    "endLine": 796,
+    "code": "void guiRecordsOpenDelete(PaneId id, bool shown)\n{\n\tbeginDelete(id, shown);\n}",
+    "comments": {
+      "2": "Внешняя точка входа для меню: открывает диалог удаления выбранной или показанных записей."
+    }
+  },
+  "src_gui_guiRecords_cpp__guiRecordsOpenDeleteBy": {
+    "file": "src/gui/guiRecords.cpp",
+    "startLine": 798,
+    "endLine": 801,
+    "code": "void guiRecordsOpenDeleteBy(PaneId id, int key)\n{\n\tbeginDeleteBy(id, key);\n}",
+    "comments": {
+      "2": "Внешняя точка входа для меню: открывает диалог массового удаления по выбранному ключу."
+    }
+  },
+  "src_gui_guiRecords_cpp__guiRecordsSortBooks": {
+    "file": "src/gui/guiRecords.cpp",
+    "startLine": 803,
+    "endLine": 807,
+    "code": "void guiRecordsSortBooks(BookSortKey key, bool descending)\n{\n\tsortBooks(key, descending);\n\tpage(PaneId::Books).syncSort = true;\n}",
+    "comments": {
+      "2": "Сортирует книги из главного меню и ставит флаг syncSort для обновления стрелки в таблице."
+    }
+  },
+  "src_gui_guiRecords_cpp__guiRecordsSortReaders": {
+    "file": "src/gui/guiRecords.cpp",
+    "startLine": 809,
+    "endLine": 813,
+    "code": "void guiRecordsSortReaders(ReaderSortKey key, bool descending)\n{\n\tsortReaders(key, descending);\n\tpage(PaneId::Readers).syncSort = true;\n}",
+    "comments": {
+      "2": "Сортирует читателей из главного меню и ставит флаг syncSort для обновления стрелки в таблице."
+    }
+  },
+  "src_gui_guiRecords_cpp__guiRecordsHasSelection": {
+    "file": "src/gui/guiRecords.cpp",
+    "startLine": 815,
+    "endLine": 818,
+    "code": "bool guiRecordsHasSelection(PaneId id)\n{\n\treturn !page(id).selected.empty();\n}",
+    "comments": {
+      "2": "Сообщает главному меню, выбрана ли сейчас строка в указанной панели."
+    }
+  },
+  "src_gui_guiRecords_cpp__drawDeleteByForm": {
+    "file": "src/gui/guiRecords.cpp",
+    "startLine": 820,
+    "endLine": 846,
+    "code": "static void drawDeleteByForm(RecordDialog &dialog)\n{\n\tconst PaneId id = dialog.pane;\n\tconst char *const *keys = deleteKeys(id);\n\tconst int key = dialog.deleteKey;\n\tbool changed = false;\n\tif (criterionIsRange(id, key))\n\t{\n\t\tchanged = textField(\"From\", dialog.boundA) || changed;\n\t\tchanged = textField(\"To\", dialog.boundB) || changed;\n\t}\n\telse\n\t{\n\t\tconst std::string label = capital(keys[key]);\n\t\tchanged = textField(label.c_str(), dialog.value) || changed;\n\t}\n\tif (changed)\n\t\tupdateDeleteMatches(dialog);\n\tif (criterionEmpty(dialog))\n\t\tImGui::Text(\"Enter the %s to delete by.\", keys[key]);\n\telse if (dialog.matched == 1)\n\t\tImGui::Text(\"%zu %s matches.\", dialog.matched,\n\t\t\t\t\tpluralWord(dialog.matched, pane(id).one, pane(id).many));\n\telse\n\t\tImGui::Text(\"%zu %s match.\", dialog.matched,\n\t\t\t\t\tpluralWord(dialog.matched, pane(id).one, pane(id).many));\n}",
+    "comments": {
+      "6": "Рисует либо пару полей From/To для диапазона, либо одно текстовое поле, и обновляет счётчик совпадений.",
+      "18": "Показывает подсказку ввода или количество записей, которые будут удалены."
+    }
+  },
+  "src_gui_guiRecords_cpp__guiRecordsDrawDialogs": {
+    "file": "src/gui/guiRecords.cpp",
+    "startLine": 848,
+    "endLine": 927,
+    "code": "void guiRecordsDrawDialogs(void)\n{\n\tconst PaneId id = g_dialog.pane;\n\tconst Modal modal = g_dialog.modal;\n\tconst bool form = modal == Modal::Add || modal == Modal::Edit;\n\tconst bool by = modal == Modal::By;\n\tconst bool shown = modal == Modal::Shown;\n\tconst std::string title =\n\t\tform ? format(\"%s %s\", modal == Modal::Add ? \"Add\" : \"Edit\", pane(id).one)\n\t\t\t : (by ? format(\"Delete %s by %s\", pane(id).many, deleteKeys(id)[g_dialog.deleteKey])\n\t\t\t\t   : (shown ? \"Delete shown\" : format(\"Delete %s\", pane(id).one)));\n\tconst std::string popup = title + \"###RecordDialog\";\n\tif (modal != Modal::None && !ImGui::IsPopupOpen(popup.c_str()))\n\t\tImGui::OpenPopup(popup.c_str());\n\tImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Appearing,\n\t\t\t\t\t\t\tImVec2(0.5f, 0.5f));\n\tif (!ImGui::BeginPopupModal(popup.c_str(), nullptr, ImGuiWindowFlags_AlwaysAutoResize))\n\t\treturn;\n\t// Close the popup in its own scope after an external reset.\n\tif (modal == Modal::None)\n\t{\n\t\tImGui::CloseCurrentPopup();\n\t\tImGui::EndPopup();\n\t\treturn;\n\t}\n\tif (form)\n\t{\n\t\tif (isBooks(id))\n\t\t\tdrawBookForm(g_dialog.book, modal == Modal::Edit);\n\t\telse\n\t\t\tdrawReaderForm(g_dialog.reader, modal == Modal::Edit);\n\t}\n\telse if (by)\n\t\tdrawDeleteByForm(g_dialog);\n\telse\n\t\tImGui::TextUnformatted(deleteQuestion(g_dialog).c_str());\n\tif (!g_dialog.error.empty())\n\t\tImGui::TextColored(GUI_RED, \"%s\", g_dialog.error.c_str());\n\tconst bool cancel = ImGui::Button(\"Cancel\", GUI_BUTTON);\n\tImGui::SameLine();\n\tImGui::BeginDisabled(by && g_dialog.matched == 0);\n\tconst bool apply = ImGui::Button(\n\t\tform ? (modal == Modal::Add ? title.c_str() : \"Apply\") : \"Delete\", GUI_BUTTON);\n\tImGui::EndDisabled();\n\tif (cancel)\n\t\tguiRecordsCloseDialogs();\n\telse if (apply)\n\t{\n\t\tchar error[ERROR_CAPACITY];\n\t\terror[0] = '\\0';\n\t\tif (form)\n\t\t{\n\t\t\tif (!submitRecord(error))\n\t\t\t\tg_dialog.error = error;\n\t\t}\n\t\telse\n\t\t{\n\t\t\tconst std::string done =\n\t\t\t\tformat(\"Deleted %zu shown %s.\", shownCount(id),\n\t\t\t\t\t   pluralWord(shownCount(id), pane(id).one, pane(id).many));\n\t\t\tsize_t deleted = 0;\n\t\t\tconst bool ok =\n\t\t\t\tby ? deleteByCriterion(g_dialog, &deleted, error) : deleteRecords(g_dialog, error);\n\t\t\tstd::string message;\n\t\t\tif (by)\n\t\t\t\tmessage = format(\"Deleted %zu %s.\", deleted,\n\t\t\t\t\t\t\t\t pluralWord(deleted, pane(id).one, pane(id).many));\n\t\t\telse if (shown)\n\t\t\t\tmessage = done;\n\t\t\tguiRecordsCloseDialogs();\n\t\t\tif (ok)\n\t\t\t\tguiComplete(by || shown ? message.c_str() : nullptr);\n\t\t\telse\n\t\t\t\tguiSetStatus(false, error);\n\t\t}\n\t}\n\tif (g_dialog.modal == Modal::None)\n\t\tImGui::CloseCurrentPopup();\n\tImGui::EndPopup();\n}",
+    "comments": {
+      "2": "Вычисляет режим, заголовок и при необходимости открывает модальный popup в центре экрана.",
+      "25": "В зависимости от режима рисует форму книги/читателя, форму Delete by или вопрос подтверждения.",
+      "38": "Рисует кнопки Cancel и Apply/Delete; блокирует Delete в режиме Delete by при нуле совпадений.",
+      "46": "Обрабатывает подтверждение: отправляет форму или выполняет удаление, затем обновляет статус и закрывает окно."
+    }
+  }
+}
