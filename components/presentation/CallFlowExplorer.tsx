@@ -139,8 +139,8 @@ export default function CallFlowExplorer({
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
         {/* Zone 1 (Left 7 cols): Call Flow Pipeline & Active Step Inspector */}
         <div className="xl:col-span-7 rounded-xl border border-slate-700/70 bg-[#111C33] p-5 space-y-4">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="min-w-0 flex-1">
+          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
+            <div className="min-w-0 sm:flex-1">
               <h3 className="text-lg font-bold text-slate-50">{scenario.titleRu}</h3>
               <p className="text-xs sm:text-sm text-slate-300 mt-1 leading-relaxed">
                 {scenario.summaryRu}

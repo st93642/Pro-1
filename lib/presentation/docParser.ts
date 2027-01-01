@@ -302,7 +302,7 @@ function parseDefence(functions: ParsedFunction[]): DefenceMaterial {
   const rehearsalBlock = sliceSection(raw, "## 10. Шесть ответов для дословной репетиции");
   const rehearsalCards: RehearsalCard[] = [];
   const itemMatches = Array.from(
-    rehearsalBlock.matchAll(/^(\d+)\.\s+\*\*(.+?)\*\*\s*([\s\S]*?)(?=\n\d+\.\s+\*\*|\s*$)/gm)
+    rehearsalBlock.matchAll(/^(\d+)\.\s+\*\*(.+?)\*\*\s*([\s\S]*?)(?=\n\d+\.\s+\*\*|(?![\s\S]))/gm)
   );
   for (const m of itemMatches) {
     const num = m[1];
@@ -314,6 +314,42 @@ function parseDefence(functions: ParsedFunction[]): DefenceMaterial {
         topicRu,
         scriptRu,
       });
+    }
+  }
+
+  for (const qa of qaItems) {
+    if (qa.questionRu === "Как управляется память?") {
+      qa.answerRu +=
+        " Записи и представления хранятся в массивах фиксированного размера. По данным Massif из отчёта, во время сортировки куча не растёт, а при загрузке кратковременно выделяются два файловых буфера, 8 192 и 4 096 байт.";
+    }
+  }
+
+  qaIdx += 1;
+  qaItems.push({
+    id: "qa-" + qaIdx,
+    categoryId: "arch",
+    categoryTitleRu: "Архитектура",
+    questionRu: "Почему линейный поиск, а не хэш-таблица или B-дерево?",
+    answerRu:
+      "База имеет фиксированный предел: 1000 книг и 1000 читателей, вся структура Library занимает 276 016 байт. Записи лежат подряд, а виды BookView и ReaderView хранят только индексы. Поиск, сортировка и обновление представлений не выделяют память под записи и индексы, для текста фильтров используется std::string. По данным Massif, при загрузке кратковременно выделяются два файловых буфера, 8 192 и 4 096 байт.",
+    codeRefs: [],
+  });
+
+  qaIdx += 1;
+  qaItems.push({
+    id: "qa-" + qaIdx,
+    categoryId: "files",
+    categoryTitleRu: "Файлы и восстановление",
+    questionRu: "Что означает WAL в названии журнала на сайте?",
+    answerRu:
+      "WAL (write-ahead log) означает журнал с упреждающей записью. Перед файлами данных `librarySave` записывает в `library.journal` полный снимок обоих массивов и сбрасывает его на диск. Если сохранение прервалось, `recoverJournal` записывает оба файла из целого журнала. Если сам журнал неполный или повреждённый, он удаляется целиком, и прежние файлы данных остаются без изменений.\nПо-английски: the journal is a write-ahead log: it is written before the data files, so an interrupted save can be finished or discarded as a whole.",
+    codeRefs: resolveCodeRefs(["librarySave", "recoverJournal"], functions),
+  });
+
+  for (const card of rehearsalCards) {
+    if (card.topicRu === "История git") {
+      card.scriptRu =
+        "В папке проекта `C:\\Users\\Admin\\Ind_proj_93642` нет `.git`. Согласно отчёту, работа над исходным кодом шла с 13.10.2026 по 19.12.2026: 378 коммитов в 26 разных дней. Поздние изменения после архивирования репозитория не учитываются. История не прилагается, потому что на сдачу можно передать не больше 3 файлов и в архиве проекта нет папки `.git`.";
     }
   }
 

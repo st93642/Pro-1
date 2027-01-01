@@ -41,6 +41,9 @@ export default function ProjectOverviewSlide({
           <p className="text-base text-slate-300 leading-relaxed max-w-2xl">
             Полный инженерный разбор оригинального проекта <span className="font-mono text-slate-100">individualProjectGui</span> (Dear ImGui + GLFW + OpenGL 3): 3D/2D карта архитектуры, побайтовая раскладка структур, алгоритмы поиска, устойчивой сортировки слиянием и уплотнения, журнал WAL с CRC-32 и интерактивный справочник всех {stats.totalFunctionsInManpage} функций.
           </p>
+          <p className="text-sm text-slate-400 leading-relaxed max-w-2xl">
+            WAL (write-ahead log) означает журнал с упреждающей записью: журнал записывается до файлов данных, поэтому прерванное сохранение можно завершить или отбросить целиком.
+          </p>
 
           <div className="pt-2 flex flex-wrap items-center gap-3">
             <button
@@ -86,7 +89,7 @@ export default function ProjectOverviewSlide({
           { label: "Память Library", value: "~276 КБ", sub: "1000 книг + 1000 чит.", accent: "text-indigo-300" },
           { label: "Предупреждения", value: "0", sub: "MSVC · MinGW · GCC", accent: "text-emerald-300" },
           { label: "Valgrind Memcheck", value: "0 ошибок", sub: "0 утечек памяти", accent: "text-teal-300" },
-          { label: "Ручные сценарии", value: "31", sub: "378 коммитов · 26 дн.", accent: "text-amber-300" },
+          { label: "Ручные сценарии", value: "31", sub: "378 коммитов · 26 разных дней", accent: "text-amber-300" },
         ].map((item) => (
           <div
             key={item.label}
@@ -145,25 +148,28 @@ export default function ProjectOverviewSlide({
                 <span className="text-xs text-slate-400">Нагрузка и замеры</span>
               </div>
               <dl className="space-y-1 text-xs font-mono tabular-nums">
-                <div className="flex justify-between">
-                  <dt className="text-slate-400">Записи</dt>
-                  <dd className="text-slate-100">990 книг · 120 чит. · 72 выдачи</dd>
+                <div className="flex flex-wrap justify-between gap-x-2">
+                  <dt className="text-slate-400 shrink-0">Записи</dt>
+                  <dd className="ml-auto text-right text-slate-100">990 книг · 120 чит. · 72 выдачи *</dd>
                 </div>
-                <div className="flex justify-between">
-                  <dt className="text-slate-400">Размеры .bin</dt>
-                  <dd className="text-slate-200">146 536 Б и 15 376 Б</dd>
+                <div className="flex flex-wrap justify-between gap-x-2">
+                  <dt className="text-slate-400 shrink-0">Размеры .bin</dt>
+                  <dd className="ml-auto text-right text-slate-200">146 536 Б и 15 376 Б</dd>
                 </div>
-                <div className="flex justify-between">
-                  <dt className="text-slate-400">Сумма / Средняя</dt>
-                  <dd className="text-emerald-300">27 143.01 € / 27.41 €</dd>
+                <div className="flex flex-wrap justify-between gap-x-2">
+                  <dt className="text-slate-400 shrink-0">Сумма / Средняя</dt>
+                  <dd className="ml-auto text-right text-emerald-300">27 143.01 € / 27.41 € *</dd>
                 </div>
-                <div className="flex justify-between">
-                  <dt className="text-slate-400">На руках</dt>
-                  <dd className="text-amber-300">1 909.64 €</dd>
+                <div className="flex flex-wrap justify-between gap-x-2">
+                  <dt className="text-slate-400 shrink-0">На руках</dt>
+                  <dd className="ml-auto text-right text-amber-300">1 909.64 € *</dd>
                 </div>
               </dl>
             </div>
           </div>
+          <p className="text-xs text-slate-400 leading-relaxed">
+            * Вычислено по файлам <span className="font-mono">Project-1/data_large</span> так же, как в <span className="font-mono">libraryStatistics</span>. В отчёте для этого набора указаны 990 книг и 120 читателей, а эти значения статистики не приведены.
+          </p>
         </div>
 
         {/* Cross-platform build & quality guarantees */}
@@ -176,13 +182,13 @@ export default function ProjectOverviewSlide({
             <li className="flex items-start gap-2">
               <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" aria-hidden="true" />
               <span>
-                <strong className="text-slate-100">3 компилятора без предупреждений:</strong> MSVC 14.52 (<span className="font-mono text-slate-100">/W4</span>), MinGW GCC 16.2 (<span className="font-mono text-slate-100">-Wall -Wextra -Wpedantic</span>), Linux GCC 15.2.
+                <strong className="text-slate-100">3 компилятора без предупреждений:</strong> Visual Studio 2026, MSVC 14.52 (<span className="font-mono text-slate-100">/W4</span>), MinGW GCC 16.2 (<span className="font-mono text-slate-100">-Wall -Wextra -Wpedantic</span>), Linux GCC 15.2.
               </span>
             </li>
             <li className="flex items-start gap-2">
               <Cpu className="w-4 h-4 text-sky-400 shrink-0 mt-0.5" aria-hidden="true" />
               <span>
-                <strong className="text-slate-100">Ноль динамических аллокаций в ядре:</strong> вся база, виды и буфер сортировки <span className="font-mono">scratch[1000]</span> имеют фиксированный размер.
+                <strong className="text-slate-100">Фиксированные массивы в ядре:</strong> вся база, виды и буфер сортировки <span className="font-mono">scratch[1000]</span> имеют фиксированный размер. В алгоритмах и представлениях нет аллокаций под записи и индексы, для строк фильтров используется <span className="font-mono">std::string</span>. По данным Massif, при загрузке кратковременно выделяются два файловых буфера, 8 192 и 4 096 байт.
               </span>
             </li>
             <li className="flex items-start gap-2">

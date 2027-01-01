@@ -230,7 +230,7 @@ export default function MemoryBinaryBlueprint() {
             <span>Явные pad[2] и CURRENT_YEAR = 2026</span>
           </div>
           <p className="text-xs text-slate-300 leading-relaxed">
-            Поля <span className="font-mono text-slate-100">pad[2]</span> обнуляются явно, поэтому бинарные файлы детерминированы байт-в-байт.
+            Новые записи из формы создаются обнулёнными. При загрузке существующие байты <span className="font-mono text-slate-100">pad[2]</span> не проверяются.
             Фиксированный <span className="font-mono text-slate-100">CURRENT_YEAR = 2026</span> делает валидацию и тесты независимыми от часов ОС.
           </p>
         </div>

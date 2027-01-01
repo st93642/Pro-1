@@ -228,7 +228,7 @@ function BookFormModal({
             readOnly={mode === "edit"}
             onChange={(e) => update("isbn", e.target.value)}
             placeholder={t.dialogs.isbnPlaceholder}
-            className={`h-9 rounded-md border px-3 text-xs font-mono tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-600 ${
+            className={`h-9 w-full min-w-0 rounded-md border px-3 text-xs font-mono tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-600 ${
               mode === "edit"
                 ? "border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-800/70 text-slate-500 dark:text-slate-400 cursor-not-allowed"
                 : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100"
@@ -246,7 +246,7 @@ function BookFormModal({
             value={form.title}
             onChange={(e) => update("title", e.target.value)}
             placeholder={t.dialogs.titlePlaceholder}
-            className="h-9 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-600"
+            className="h-9 w-full min-w-0 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-600"
           />
         </div>
 
@@ -263,7 +263,7 @@ function BookFormModal({
               YEAR_MIN,
               Math.max(CURRENT_YEAR, new Date().getFullYear()) + YEAR_AHEAD_MAX
             )}
-            className="h-9 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 text-xs font-mono tabular-nums text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-600"
+            className="h-9 w-full min-w-0 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 text-xs font-mono tabular-nums text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-600"
           />
         </div>
 
@@ -277,7 +277,7 @@ function BookFormModal({
             value={form.price}
             onChange={(e) => update("price", e.target.value)}
             placeholder={t.dialogs.pricePlaceholder}
-            className="h-9 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 text-xs font-mono tabular-nums text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-600"
+            className="h-9 w-full min-w-0 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 text-xs font-mono tabular-nums text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-600"
           />
         </div>
 
@@ -289,7 +289,7 @@ function BookFormModal({
             id="book-genre"
             value={form.genre}
             onChange={(e) => update("genre", Number(e.target.value))}
-            className="h-9 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-2.5 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-600"
+            className="h-9 w-full min-w-0 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-2.5 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-600"
           >
             <option value={-1}>{t.dialogs.chooseGenre}</option>
             {GENRE_NAMES.map((name, idx) => (
@@ -376,7 +376,7 @@ function ReaderFormModal({
             readOnly={mode === "edit"}
             onChange={(e) => update("code", e.target.value)}
             placeholder={t.dialogs.codePlaceholder}
-            className={`h-9 rounded-md border px-3 text-xs font-mono tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-600 ${
+            className={`h-9 w-full min-w-0 rounded-md border px-3 text-xs font-mono tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-600 ${
               mode === "edit"
                 ? "border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-800/70 text-slate-500 dark:text-slate-400 cursor-not-allowed"
                 : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100"
@@ -394,7 +394,7 @@ function ReaderFormModal({
             value={form.surname}
             onChange={(e) => update("surname", e.target.value)}
             placeholder={t.dialogs.surnamePlaceholder}
-            className="h-9 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-600"
+            className="h-9 w-full min-w-0 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-600"
           />
         </div>
 
@@ -408,7 +408,7 @@ function ReaderFormModal({
             value={form.name}
             onChange={(e) => update("name", e.target.value)}
             placeholder={t.dialogs.namePlaceholder}
-            className="h-9 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-600"
+            className="h-9 w-full min-w-0 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-600"
           />
         </div>
 
@@ -424,7 +424,7 @@ function ReaderFormModal({
               value={form.bookIsbn}
               onChange={(e) => update("bookIsbn", e.target.value)}
               placeholder={t.dialogs.bookIsbnPlaceholder}
-              className="h-9 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 text-xs font-mono tabular-nums text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-600"
+              className="h-9 w-full min-w-0 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 text-xs font-mono tabular-nums text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-600"
             />
             <datalist id="available-loan-books">
               {availableBooks.slice(0, 200).map((b) => (
@@ -448,7 +448,7 @@ function ReaderFormModal({
               value={form.dateBorrowed}
               onChange={(e) => update("dateBorrowed", e.target.value)}
               placeholder="DD.MM.YYYY"
-              className="h-9 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 text-xs font-mono tabular-nums text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-600"
+              className="h-9 w-full min-w-0 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 text-xs font-mono tabular-nums text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-600"
             />
           </div>
 
@@ -465,7 +465,7 @@ function ReaderFormModal({
               value={form.returnDate}
               onChange={(e) => update("returnDate", e.target.value)}
               placeholder="DD.MM.YYYY"
-              className="h-9 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 text-xs font-mono tabular-nums text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-600"
+              className="h-9 w-full min-w-0 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 text-xs font-mono tabular-nums text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-600"
             />
           </div>
         </div>
@@ -559,7 +559,7 @@ function DeleteByBooksModal({
                 value={boundA}
                 onChange={(e) => setBoundA(e.target.value)}
                 placeholder={deleteKey === "year" ? t.dialogs.startYear : t.dialogs.minEur}
-                className="h-9 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 text-xs font-mono tabular-nums text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-600"
+                className="h-9 w-full min-w-0 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 text-xs font-mono tabular-nums text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-600"
               />
             </div>
             <div className="grid grid-cols-[100px_1fr] items-center gap-3">
@@ -572,7 +572,7 @@ function DeleteByBooksModal({
                 value={boundB}
                 onChange={(e) => setBoundB(e.target.value)}
                 placeholder={deleteKey === "year" ? t.dialogs.endYear : t.dialogs.maxEur}
-                className="h-9 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 text-xs font-mono tabular-nums text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-600"
+                className="h-9 w-full min-w-0 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 text-xs font-mono tabular-nums text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-600"
               />
             </div>
           </>
@@ -591,7 +591,7 @@ function DeleteByBooksModal({
                   ? t.dialogs.isbn13Placeholder
                   : t.dialogs.partOfTitlePlaceholder
               }
-              className="h-9 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 text-xs font-mono text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-600"
+              className="h-9 w-full min-w-0 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 text-xs font-mono text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-600"
             />
           </div>
         )}
@@ -693,7 +693,7 @@ function DeleteByReadersModal({
                 value={boundA}
                 onChange={(e) => setBoundA(e.target.value)}
                 placeholder="DD.MM.YYYY"
-                className="h-9 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 text-xs font-mono tabular-nums text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-600"
+                className="h-9 w-full min-w-0 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 text-xs font-mono tabular-nums text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-600"
               />
             </div>
             <div className="grid grid-cols-[100px_1fr] items-center gap-3">
@@ -706,7 +706,7 @@ function DeleteByReadersModal({
                 value={boundB}
                 onChange={(e) => setBoundB(e.target.value)}
                 placeholder="DD.MM.YYYY"
-                className="h-9 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 text-xs font-mono tabular-nums text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-600"
+                className="h-9 w-full min-w-0 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 text-xs font-mono tabular-nums text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-600"
               />
             </div>
           </>
@@ -725,7 +725,7 @@ function DeleteByReadersModal({
                   ? t.dialogs.readerCodePlaceholder
                   : t.dialogs.partOfFieldPlaceholder(caption)
               }
-              className="h-9 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-600"
+              className="h-9 w-full min-w-0 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-600"
             />
           </div>
         )}

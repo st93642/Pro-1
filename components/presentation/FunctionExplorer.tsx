@@ -287,8 +287,8 @@ export default function FunctionExplorer({
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder={`Поиск среди всех ${functions.length} функций (имя, сигнатура, описание, ошибка)...`}
-              className="w-full rounded-lg bg-[#0B1120] border border-slate-700 pl-9 pr-9 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-sky-400 focus:outline-none"
+              placeholder={`Поиск среди ${functions.length} функций`}
+              className="w-full rounded-lg bg-[#0B1120] border border-slate-700 pl-9 pr-9 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-sky-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
             />
             {search && (
               <button

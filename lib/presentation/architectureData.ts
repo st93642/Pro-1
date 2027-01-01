@@ -105,7 +105,7 @@ export const ARCHITECTURE_MODULES: ArchitectureModule[] = [
     roleRu:
       "Модальные формы добавления/редактирования книг и читателей, подтверждение удаления, формы Delete by и отображение ошибок валидации.",
     highlightsRu: [
-      "Управляет буферами BookFormState, ReaderFormState, DeleteByState",
+      "Хранит данные форм в BookForm и ReaderForm, а состояние диалога в RecordDialog",
       "Проверяет форму через parse* функции до вызова ядра",
       "Сразу подсвечивает нарушение инвариантов (ISBN, даты, выданная книга)",
       "Выбирает книгу для выдачи читателю из выпадающего списка свободных ISBN",
@@ -123,7 +123,7 @@ export const ARCHITECTURE_MODULES: ArchitectureModule[] = [
     linesOfCode: 60,
     functionCount: 0,
     roleRu:
-      "Внутренний заголовок слоя GUI: структура AppState (экземпляр Library, два вида BookView/ReaderView, тексты фильтров, буферы форм, уведомления) и общие объявления между guiMain.cpp и guiRecords.cpp.",
+      "Внутренний заголовок слоя GUI: структура AppState (экземпляр Library, два вида BookView/ReaderView, путь к данным, флаг несохранённых изменений) и общие объявления между guiMain.cpp и guiRecords.cpp.",
     highlightsRu: [
       "Хранит полное состояние интерфейса в одной структуре AppState",
       "Не допускает обратных зависимостей: src/core ничего не знает о guiApp.h",
@@ -146,7 +146,7 @@ export const ARCHITECTURE_MODULES: ArchitectureModule[] = [
     highlightsRu: [
       "Book books[1000] и Reader readers[1000]: фиксированные плотные массивы",
       "BookView / ReaderView хранят только индексы size_t (8 байт вместо 148 байт)",
-      "Единая точка входа для GUI и любых консольных/автотестов",
+      "Общий интерфейс для изменения и чтения данных библиотеки из любого вызывающего модуля",
     ],
     dependencies: ["dataTypes.h"],
     pos3D: [-3.2, 0.85, -1.1],
@@ -184,7 +184,7 @@ export const ARCHITECTURE_MODULES: ArchitectureModule[] = [
       "Узкий интерфейс дискового слоя: libraryLoad, librarySave, libraryDropSave и перечисление RecoveryNote.",
     highlightsRu: [
       "Изолирует детали формата .bin и журнала от остального кода",
-      "Используется только модулем library.cpp",
+      "Используется функциями fileStorage.cpp и модулем интерфейса guiMain.cpp",
     ],
     dependencies: ["dataTypes.h"],
     pos3D: [1.3, 0.85, -1.1],
@@ -204,7 +204,7 @@ export const ARCHITECTURE_MODULES: ArchitectureModule[] = [
       "16-байтный заголовок .bin: reserved[8] + recordSize + count",
       "28-байтный заголовок журнала: magic + размеры + счётчики + CRC-32",
       "Двухфазная запись: журнал → .tmp → rename → удаление журнала",
-      "Портативная замена файлов на Windows (MoveFileExW) и Linux/POSIX (rename)",
+      "Портативная замена файлов на Windows и Linux через std::filesystem::rename",
     ],
     dependencies: ["fileStorage.h", "textUtils.h", "dataTypes.h"],
     pos3D: [3.2, 0.85, 0.8],
@@ -222,7 +222,7 @@ export const ARCHITECTURE_MODULES: ArchitectureModule[] = [
       "Объявления функций очистки строк, безопасного копирования, разбора и форматирования дат/цен/годов, валидации ISBN и кодов читателей.",
     highlightsRu: [
       "Единый словарь форматов и сообщений об ошибках для ядра и GUI",
-      "Никаких динамических выделений памяти: только фиксированные буферы",
+      "Поиск и сравнение текста работают без выделения памяти, а форматирование возвращает std::string",
     ],
     dependencies: ["dataTypes.h"],
     pos3D: [-2.7, -0.35, -0.7],
@@ -258,8 +258,8 @@ export const ARCHITECTURE_MODULES: ArchitectureModule[] = [
     roleRu:
       "Единый источник истины: константы лимитов (MAX_BOOKS=1000, CURRENT_YEAR=2026), структуры Book (148 Б), Date (12 Б), Loan (40 Б), Reader (128 Б), диапазоны Range/DateRange и compile-time проверки static_assert.",
     highlightsRu: [
-      "7 проверок static_assert фиксируют размеры структур на всех компиляторах",
-      "Явные поля pad[2] гарантируют нулевые байты выравнивания в .bin",
+      "11 проверок static_assert в dataTypes.h и fileStorage.cpp фиксируют размеры структур",
+      "Явные поля pad[2] выравнивают структуры. Новые записи из формы обнуляются, загрузка байты pad не проверяет",
       "20 жанров enum Genre : int32_t + страж-значения INT32_MIN/INT32_MAX",
     ],
     dependencies: [],
@@ -288,7 +288,7 @@ export const MEMORY_LAYOUTS: MemoryStructLayout[] = [
         offset: 0,
         size: 14,
         role: "key",
-        noteRu: "Уникальный ключ: 13 цифр ISBN-13 + завершающий '\\0'. Неизменяем при редактировании или проверяется на отсутствие ссылок.",
+        noteRu: "Уникальный ключ: 13 цифр ISBN-13 + завершающий '\\0'. Форма редактирования сохраняет исходный ISBN.",
       },
       {
         name: "title[120]",
@@ -304,7 +304,7 @@ export const MEMORY_LAYOUTS: MemoryStructLayout[] = [
         offset: 134,
         size: 2,
         role: "padding",
-        noteRu: "Явное выравнивание до границы 4 байт (134 + 2 = 136). Обнуляется конструктором и write, исключая запись «мусора» со стека на диск.",
+        noteRu: "Явное выравнивание до границы 4 байт (134 + 2 = 136). Новые записи из формы создаются через Book book = {}, поэтому отступы обнуляются.",
       },
       {
         name: "year",
@@ -351,7 +351,7 @@ export const MEMORY_LAYOUTS: MemoryStructLayout[] = [
         offset: 0,
         size: 8,
         role: "key",
-        noteRu: "Уникальный код читателя: ровно 7 цифр (или формат библиотеки) + '\\0'.",
+        noteRu: "Уникальный непустой код читателя: до 7 байт + '\\0'.",
       },
       {
         name: "surname[40]",
@@ -422,7 +422,7 @@ export const MEMORY_LAYOUTS: MemoryStructLayout[] = [
         offset: 0,
         size: 8,
         role: "padding",
-        noteRu: "8 нулевых байт. Защищает от случайного открытия произвольного файла другой программы.",
+        noteRu: "Зарезервированные 8 байт. В старых версиях хранили тип файла, сейчас записываются нулями и при чтении не проверяются.",
       },
       {
         name: "recordSize",
@@ -461,7 +461,7 @@ export const MEMORY_LAYOUTS: MemoryStructLayout[] = [
         offset: 0,
         size: 8,
         role: "key",
-        noteRu: "Сигнатура формата \"LIBJRNL1\". Позволяет мгновенно распознать подлинный файл журнала.",
+        noteRu: "Сигнатура формата \"LIBJRNL1\". Вместе с размером и CRC-32 помогает проверить журнал перед восстановлением.",
       },
       {
         name: "bookRecordSize",
@@ -523,7 +523,7 @@ export const CALL_FLOW_SCENARIOS: CallFlowScenario[] = [
         layer: "gui",
         titleRu: "Инициализация окна и путей данных",
         detailRu: "Читает аргумент папки данных (по умолчанию ./data), инициализирует GLFW, OpenGL 3 и Dear ImGui, создаёт AppState.",
-        dataStateRu: "AppState.lib пуст, пути books.bin / readers.bin / library.journal сформированы.",
+        dataStateRu: "Поле g_app.library изначально пустое, путь к папке сохраняется в g_app.directory.",
       },
       {
         stepNumber: 2,
@@ -562,8 +562,8 @@ export const CALL_FLOW_SCENARIOS: CallFlowScenario[] = [
         lineHint: "fileStorage.cpp",
         layer: "storage",
         titleRu: "Проверка всех инвариантов данных",
-        detailRu: "Проверяет уникальность ISBN и кодов читателей, корректность дат и наличие каждой выданной книги в каталоге без двойных выдач.",
-        dataStateRu: "Гарантия: в рабочую память не попадёт ни одна повреждённая или противоречивая запись.",
+        detailRu: "Проверяет завершение строк, допустимые значения полей книг, корректность дат и наличие каждой выданной книги в каталоге без двойных выдач. Уникальность ISBN и кодов читателей при загрузке не проверяется.",
+        dataStateRu: "После успешной проверки загруженные записи копируются в рабочую Library.",
       },
       {
         stepNumber: 6,
@@ -591,8 +591,8 @@ export const CALL_FLOW_SCENARIOS: CallFlowScenario[] = [
         lineHint: "guiRecords.cpp",
         layer: "gui",
         titleRu: "Ввод критериев в панели фильтра",
-        detailRu: "Отрисовывает поля Title, Year from/to, Price from/to и кнопку Reset; при любом изменении выставляет флаг перестроения.",
-        dataStateRu: "Текстовые буферы фильтра в AppState обновлены.",
+        detailRu: "Показывает выбор режима поиска и поле фильтра или два поля диапазона. Любое изменение сразу запускает runSearch.",
+        dataStateRu: "Строки фильтра в RecordPage обновлены.",
       },
       {
         stepNumber: 2,
@@ -601,7 +601,7 @@ export const CALL_FLOW_SCENARIOS: CallFlowScenario[] = [
         lineHint: "guiRecords.cpp",
         layer: "gui",
         titleRu: "Разбор строк фильтра в BookFilter",
-        detailRu: "Преобразует годы через parseYear и цены через parsePriceCents; пустые границы превращаются в страж-значения INT32_MIN / INT32_MAX.",
+        detailRu: "Преобразует годы через parseIntText и цены через parsePrice (parseBounds). Пустые границы остаются со значениями INT32_MIN / INT32_MAX.",
         dataStateRu: "Сформирован типобезопасный BookFilter (или сообщение об ошибке ввода).",
       },
       {
@@ -621,7 +621,7 @@ export const CALL_FLOW_SCENARIOS: CallFlowScenario[] = [
         lineHint: "library.cpp",
         layer: "core",
         titleRu: "Проверка подстроки и диапазонов",
-        detailRu: "Вызывает containsFolded для title, years.contains(year) и prices.contains(priceCents): всё с нулевыми аллокациями.",
+        detailRu: "Вызывает containsFolded для title, years.contains(year) и prices.contains(priceCents). Проверка записи не выделяет память.",
         dataStateRu: "Возвращает true/false для каждой записи за O(len(title)).",
       },
       {
@@ -651,7 +651,7 @@ export const CALL_FLOW_SCENARIOS: CallFlowScenario[] = [
         layer: "gui",
         titleRu: "Чтение ImGuiTableSortSpecs",
         detailRu: "Получает от Dear ImGui идентификатор столбца (совпадает с BookSortKey: 1/2/3) и направление (Asc/Desc).",
-        dataStateRu: "AppState.bookSortKey и AppState.bookSortDesc обновлены.",
+        dataStateRu: "g_app.books.sortKey и g_app.books.descending обновлены.",
       },
       {
         stepNumber: 2,
@@ -709,7 +709,7 @@ export const CALL_FLOW_SCENARIOS: CallFlowScenario[] = [
         lineHint: "guiRecords.cpp",
         layer: "gui",
         titleRu: "Сбор полей модальной формы",
-        detailRu: "Читает буферы ISBN, Title, Year, Price и выбранный Genre, запускает разбор числовых полей через parseYear и parsePriceCents.",
+        detailRu: "Читает буферы ISBN, Title, Year, Price и выбранный Genre, разбирает год через parseIntText и цену через parsePrice.",
         dataStateRu: "Если текст числа некорректен, ошибка сразу показывается в окне формы.",
       },
       {
@@ -729,8 +729,8 @@ export const CALL_FLOW_SCENARIOS: CallFlowScenario[] = [
         lineHint: "library.cpp",
         layer: "core",
         titleRu: "Валидация бизнес-ограничений книги",
-        detailRu: "Проверяет 13-значный ISBN (validateIsbn), непустое название, год [1900..2027], цену [0..999999] и диапазон жанра.",
-        dataStateRu: "Все текстовые поля очищены от краевых пробелов и нормализованы.",
+        detailRu: "Проверяет 13-значный ISBN (libraryCheckIsbn), непустое название, год [1900..2027], цену [0..999999] и диапазон жанра.",
+        dataStateRu: "Текстовые поля скопированы в записи, а конец каждого текстового массива заполнен нулями.",
       },
       {
         stepNumber: 4,
@@ -739,7 +739,7 @@ export const CALL_FLOW_SCENARIOS: CallFlowScenario[] = [
         lineHint: "library.cpp",
         layer: "core",
         titleRu: "Линейная проверка уникальности ISBN",
-        detailRu: "Сканирует books[0..bookCount-1] с помощью std::strcmp; при совпадении отклоняет добавление.",
+        detailRu: "Сканирует books[0..bookCount-1] с помощью strcmp. При совпадении отклоняет добавление.",
         dataStateRu: "Гарантия: в массиве нет двух книг с одинаковым ISBN.",
       },
       {
@@ -778,7 +778,7 @@ export const CALL_FLOW_SCENARIOS: CallFlowScenario[] = [
         lineHint: "library.cpp",
         layer: "core",
         titleRu: "Защита от пустого фильтра",
-        detailRu: "Повторно на уровне ядра убеждается, что фильтр не пуст (isEmptyBookFilter), и вызывает deleteBooksMatching.",
+        detailRu: "Повторно на уровне ядра проверяет критерий удаления книг через bookCriterionOk, затем удаляет подходящие записи через deleteBooksMatching.",
         dataStateRu: "Инвариант защищён в ядре независимо от GUI.",
       },
       {
@@ -818,7 +818,7 @@ export const CALL_FLOW_SCENARIOS: CallFlowScenario[] = [
     titleRu: "6. Сохранение на диск с журналом WAL и CRC-32",
     triggerRu: "Ctrl+S, File → Save или кнопка Save при выходе",
     summaryRu:
-      "Двухфазное атомарное сохранение двух файлов: сначала единый журнал с CRC-32, затем замена books.bin и readers.bin через временные файлы .tmp, затем удаление журнала.",
+      "WAL (журнал с упреждающей записью): library.journal записывается до файлов данных, поэтому прерванное сохранение можно завершить или отбросить целиком. Затем books.bin и readers.bin заменяются через временные файлы .tmp, после чего журнал удаляется.",
     steps: [
       {
         stepNumber: 1,
@@ -837,7 +837,7 @@ export const CALL_FLOW_SCENARIOS: CallFlowScenario[] = [
         lineHint: "fileStorage.cpp",
         layer: "storage",
         titleRu: "Запись снимка в library.journal",
-        detailRu: "Формирует 28-байтный заголовок с LIBJRNL1, вычисляет CRC-32 и записывает заголовок + books[] + readers[] через временный файл.",
+        detailRu: "Формирует 28-байтный заголовок с LIBJRNL1, вычисляет CRC-32, записывает заголовок + books[] + readers[] напрямую в library.journal и сбрасывает его на диск.",
         dataStateRu: "На диске зафиксирована полная согласованная пара новых массивов.",
       },
       {
@@ -848,7 +848,7 @@ export const CALL_FLOW_SCENARIOS: CallFlowScenario[] = [
         layer: "storage",
         titleRu: "Потоковый расчёт CRC-32",
         detailRu: "Считает IEEE CRC-32 (0xEDB88320) по байтам 0..23 заголовка + массиву книг + массиву читателей (без обнуления поля crc32).",
-        dataStateRu: "Любое искажение или обрыв записи будет обнаружен при восстановлении.",
+        dataStateRu: "Неверный заголовок, несовпадение длины или CRC-32 приводят к отбрасыванию журнала при восстановлении.",
       },
       {
         stepNumber: 4,
@@ -857,7 +857,7 @@ export const CALL_FLOW_SCENARIOS: CallFlowScenario[] = [
         lineHint: "fileStorage.cpp",
         layer: "storage",
         titleRu: "Запись books.bin.tmp → books.bin и readers.bin.tmp → readers.bin",
-        detailRu: "Пишет 16-байтный заголовок и массив в .tmp, делает flush/close и атомарно заменяет целевой .bin (MoveFileExW / rename).",
+        detailRu: "Пишет 16-байтный заголовок и массив в .tmp, делает flush/close и заменяет целевой .bin через std::filesystem::rename.",
         dataStateRu: "Даже при обрыве питания между двумя файлами журнал доведёт обновление при следующем старте.",
       },
       {
@@ -896,7 +896,7 @@ export const SLIDE_DEFINITIONS: SlideDefinition[] = [
     speakerNotesRu: [
       "Начните с масштаба: 10 исходных файлов, 2 862 строки кода, 162 документированные функции, вся база до 1000 книг и 1000 читателей помещается в ~276 КБ.",
       "Подчеркните качество: 0 предупреждений компиляторов на MSVC 14.52, MinGW GCC 16.2 и Linux GCC 15.2, 0 ошибок Valgrind Memcheck, 31 ручной тестовый сценарий.",
-      "Покажите реальные показатели data_demo (5 книг, 3 читателя) и data_large (990 книг, 120 читателей, 72 выдачи).",
+      "Покажите в отчёте наборы data_demo (5 книг, 3 читателя) и data_large (990 книг, 120 читателей). Остальная статистика на этом слайде вычислена по файлам данных.",
     ],
   },
   {
@@ -920,7 +920,7 @@ export const SLIDE_DEFINITIONS: SlideDefinition[] = [
     shortTitleRu: "Память и .bin",
     navGroup: "slides",
     keyTakeawayRu:
-      "Фиксированные POD-совместимые структуры Book (148 Б) и Reader (128 Б) с явным выравниванием pad[2], ценами в центах и 7 проверками static_assert.",
+      "Фиксированные POD-совместимые структуры Book (148 Б) и Reader (128 Б) с явным выравниванием pad[2], ценами в центах и 11 проверками static_assert.",
     speakerNotesRu: [
       "Объясните отсутствие float: цена хранится в int32_t центах (до 9 999.99 EUR), а static_assert гарантирует отсутствие переполнения суммы 1000 книг.",
       "Обратите внимание на pad[2] по смещениям 134 (в Book) и 102 (в Reader.loan): явные нулевые байты не дают мусору со стека попасть в двоичный файл.",
@@ -947,9 +947,9 @@ export const SLIDE_DEFINITIONS: SlideDefinition[] = [
     shortTitleRu: "Поиск и фильтр",
     navGroup: "algorithms",
     keyTakeawayRu:
-      "При лимите 1000 записей (~276 КБ целиком в L2-кэше) линейный поиск O(n) с индексными видами BookView/ReaderView проще, быстрее в поддержке и не требует вторичных индексов.",
+      "При лимите 1000 записей вся структура Library занимает около 276 КБ, это может поместиться в L2-кэш процессора, если его размера достаточно. Линейный поиск O(n) с индексными видами BookView/ReaderView проще в поддержке и не требует вторичных индексов. В алгоритмах и представлениях нет аллокаций под записи и индексы, для текста фильтров используется std::string. При загрузке кратковременно выделяются два файловых буфера, 8 192 и 4 096 байт.",
     speakerNotesRu: [
-      "Главный ответ на «почему не хэш-таблица или B-дерево»: 1000 записей помещаются в L2-кэш процессора, линейный скан занимает микросекунды и исключает рассинхронизацию индексов.",
+      "Главный ответ на «почему не хэш-таблица или B-дерево»: база небольшого фиксированного размера (около 276 КБ), записи лежат подряд, а изменение данных не требует синхронизации вторичных индексов. Поиск, сортировка и обновление представлений не создают новых контейнеров для записей. По данным Massif, при загрузке появляются два коротких файловых буфера.",
       "Покажите работу containsFolded (безопасная ASCII-свёртка без UB от signed char в std::tolower) и страж-границы INT32_MIN/INT32_MAX, благодаря которым цена 0.00 EUR работает как обычная граница.",
       "Продемонстрируйте фильтрацию читателей по вложенной дате Reader.loan.borrowed через DateRange::contains.",
     ],

@@ -166,7 +166,7 @@ export default function DefencePlaybook({
                   <div className="font-mono font-bold text-slate-950 tabular-nums mt-0.5">
                     1000+1000 (~276 КБ)
                   </div>
-                  <div className="text-[11px] text-slate-600">Помещается в L2-кэш</div>
+                  <div className="text-[11px] text-slate-600">Фиксированный размер</div>
                 </div>
                 <div className="border border-slate-300 rounded p-2.5">
                   <div className="text-slate-500">WAL &amp; CRC-32</div>
@@ -176,6 +176,7 @@ export default function DefencePlaybook({
                   <div className="text-[11px] text-slate-600">IEEE 0xEDB88320 + .tmp</div>
                 </div>
               </div>
+              <p className="text-[11px] text-slate-700 leading-relaxed">Память: массивы записей и представлений имеют фиксированный размер, буфер сортировки лежит на стеке. Для фильтров и сообщений используется <span className="font-mono">std::string</span>. По данным Massif, при загрузке кратковременно выделяются два файловых буфера, 8 192 и 4 096 байт.</p>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px] text-slate-700">
                 <div className="border border-slate-200 rounded p-2">
                   <strong className="text-slate-950">Поиск O(n):</strong>{" "}
@@ -187,7 +188,7 @@ export default function DefencePlaybook({
                 <div className="border border-slate-200 rounded p-2">
                   <strong className="text-slate-950">Сортировка O(n log n):</strong>{" "}
                   устойчивый Merge Sort по 8-байтным индексам (<span className="font-mono">18.5×</span>{" "}
-                  меньше копирований, 0.07-0.25 мс на 990 книгах).
+                  меньше размер перемещаемого элемента, 0.07-0.25 мс на 990 книгах).
                 </div>
                 <div className="border border-slate-200 rounded p-2">
                   <strong className="text-slate-950">Удаление O(n):</strong>{" "}

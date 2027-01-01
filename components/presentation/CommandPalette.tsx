@@ -244,7 +244,7 @@ export default function CommandPalette({
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Поиск среди 162 функций C++, 10 слайдов и 6 сценариев (напр. mergeRuns, CRC, WAL)…"
+                placeholder="Поиск функций, слайдов и сценариев"
                 role="combobox"
                 aria-expanded="true"
                 aria-controls="command-palette-list"

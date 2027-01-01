@@ -787,7 +787,7 @@ export default function AlgorithmLab({
                   1. Линейный проход O(n) вместо хэш-таблиц и B-деревьев
                 </div>
                 <p className="text-xs text-slate-300 mt-1 leading-relaxed">
-                  При максимуме 1000 записей вся структура <span className="font-mono text-slate-100">Library</span> занимает ~276 КБ и целиком помещается в L2-кэш процессора. Последовательное чтение плотного массива быстрее по кэш-промахам, не требует синхронизации вторичных индексов при правках/удалениях и естественно поддерживает поиск по подстроке и диапазонам.
+                  При максимуме 1000 записей вся структура <span className="font-mono text-slate-100">Library</span> занимает ~276 КБ. Алгоритмы и представления работают с массивами фиксированного размера, а строки фильтров хранятся в std::string. По данным Massif, при загрузке кратковременно выделяются два файловых буфера, 8 192 и 4 096 байт. Последовательное чтение плотного массива удобно для кэша, не требует синхронизации вторичных индексов при правках/удалениях и естественно поддерживает поиск по подстроке и диапазонам.
                 </p>
               </div>
 
@@ -1043,7 +1043,7 @@ export default function AlgorithmLab({
                 сохраняет исходный порядок равных ключей и в Asc, и в Desc.
               </p>
               <p>
-                <strong className="text-slate-100">В 18.5× меньше копирований:</strong>{" "}
+                <strong className="text-slate-100">В 18.5× меньше размер перемещаемого элемента:</strong>{" "}
                 переставляется 8-байтный <span className="font-mono">size_t</span> вместо 148-байтного <span className="font-mono">Book</span>; буфер <span className="font-mono">scratch[1000]</span> = 8 КБ лежит на стеке (0 вызовов <span className="font-mono">malloc</span>).
               </p>
             </div>
@@ -1252,7 +1252,7 @@ export default function AlgorithmLab({
                 libraryDeleteBook(): сдвиг хвоста массива влево
               </h3>
               <p className="text-sm text-slate-300 leading-relaxed">
-                При удалении одной выбранной записи <span className="font-mono text-sky-300">books[idx]</span> сначала проверяется <span className="font-mono">bookHolder(lib, isbn) == -1</span>. Затем элементы <span className="font-mono">[idx + 1 .. bookCount - 1]</span> сдвигаются на 1 позицию влево, а <span className="font-mono">bookCount</span> уменьшается на 1.
+                При удалении одной выбранной записи <span className="font-mono text-sky-300">books[idx]</span> сначала проверяется <span className="font-mono">bookHolder(library, isbn) == NULL</span>. Затем элементы <span className="font-mono">[idx + 1 .. bookCount - 1]</span> сдвигаются на 1 позицию влево, а <span className="font-mono">bookCount</span> уменьшается на 1.
               </p>
               <div className="rounded-lg bg-[#0B1120] border border-slate-800 p-4 font-mono text-xs text-slate-200 space-y-1.5">
                 <div className="text-slate-400">{"// Почему НЕ swap-with-last?"}</div>

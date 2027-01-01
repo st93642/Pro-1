@@ -310,7 +310,7 @@
     "code": "template <typename Compare>\nstatic void sortIndexes(size_t *indexes, size_t count, size_t *scratch, Compare compare)\n{\n\tif (count < 2)\n\t\treturn;\n\tconst size_t mid = count / 2;\n\tsortIndexes(indexes, mid, scratch, compare);\n\tsortIndexes(indexes + mid, count - mid, scratch, compare);\n\tmergeRuns(indexes, scratch, count, mid, compare);\n}",
     "comments": {
       "3": "Базовый случай рекурсии: массив из 0 или 1 элемента уже отсортирован.",
-      "5": "Рекурсивно сортирует левую и правую половины, затем устойчиво сливает их."
+      "5": "Рекурсивно сортирует левую и правую половины, затем устойчиво сливает их через переданный буфер scratch без выделения памяти."
     }
   },
   "src_core_library_cpp__libraryRefreshView_books": {
@@ -319,7 +319,7 @@
     "endLine": 298,
     "code": "void libraryRefreshView(const Library *library, BookView *view)\n{\n\tconst int32_t sign = view->descending ? -1 : 1;\n\tsize_t scratch[MAX_BOOKS];\n\tfilterBooks(library, view);\n\tsortIndexes(view->indexes, view->count, scratch, [&](size_t left, size_t right)\n\t\t\t\t{ return sign * compareBookIndexes(library, left, right, view->sortKey); });\n}",
     "comments": {
-      "4": "Сначала отбирает подходящие индексы, затем устойчиво сортирует их с учётом направления."
+      "4": "Отбирает индексы в фиксированный массив представления, затем устойчиво сортирует их без выделения памяти под индексы."
     }
   },
   "src_core_library_cpp__libraryStatistics": {
@@ -808,7 +808,7 @@
       "4": "Загружает данные во временную структуру loaded, чтобы при ошибке не испортить текущее состояние.",
       "9": "Сначала завершает или очищает незавершённый WAL-журнал.",
       "20": "Требует, чтобы books.bin и readers.bin либо оба присутствовали, либо оба отсутствовали.",
-      "27": "Читает обе таблицы, валидирует связи и только при успехе копирует loaded в *library."
+      "27": "Читает обе таблицы (при открытии файлов кратковременно выделяются буферы), проверяет связи и только при успехе копирует loaded в *library."
     }
   },
   "src_core_fileStorage_cpp__librarySave": {

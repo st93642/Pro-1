@@ -326,7 +326,7 @@ export default function ArchitectureMap3D({
     renderer.toneMappingExposure = 1.08;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.shadowMap.enabled = !isSoftwareGl;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
     const handleContextLost = (event: Event) => {
       event.preventDefault();
       setWebglError("Контекст WebGL был потерян. Переключитесь на 2D-чертёж или перезагрузите страницу.");

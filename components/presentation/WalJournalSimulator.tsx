@@ -72,7 +72,7 @@ const CRASH_POINTS: CrashPoint[] = [
     journalState: "valid_crc",
     replacedCount: 1,
     recoveryRu:
-      "Без WAL здесь база бы рассыпалась (выдача читателя ссылалась бы на удалённую книгу)! Но recoverJournal() видит валидный library.journal, перезаписывает оба файла из снимка и восстанавливает 100% согласованность.",
+      "Без WAL здесь база бы рассыпалась (выдача читателя ссылалась бы на удалённую книгу)! Но recoverJournal() видит валидный library.journal, перезаписывает оба файла из снимка и записывает согласованное состояние в оба файла.",
     discardRu:
       "replacedCount == 1: libraryDropSave НЕ удаляет журнал при Discard, чтобы при следующем запуске recoverJournal обязательно догнал readers.bin до books.bin!",
   },
@@ -129,6 +129,9 @@ export default function WalJournalSimulator({
             </h3>
             <p className="text-xs text-slate-400 mt-0.5">
               Выберите любой этап сохранения, чтобы смоделировать аварию и проверить поведение recoverJournal()
+            </p>
+            <p className="text-xs text-slate-300 mt-1">
+              WAL (write-ahead log): журнал записывается до файлов данных. Целый журнал позволяет завершить сохранение, а неполный или повреждённый отбрасывается целиком.
             </p>
           </div>
           <span className="font-mono text-xs text-amber-300 tabular-nums">

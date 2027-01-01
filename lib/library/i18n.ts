@@ -342,7 +342,7 @@ export const DEMO_STRINGS: Record<DemoLocale, DemoStrings> = {
     dialogs: {
       addBook: "Add book",
       editBook: "Edit book",
-      isbnPlaceholder: "13 digits (e.g. 9780132350884)",
+      isbnPlaceholder: "13 digits",
       titlePlaceholder: "Book title",
       yearPlaceholder: (min, max) => `${min} to ${max}`,
       pricePlaceholder: "0.00 to 9999.99",
@@ -545,7 +545,7 @@ export const DEMO_STRINGS: Record<DemoLocale, DemoStrings> = {
     dialogs: {
       addBook: "Добавить книгу",
       editBook: "Редактировать книгу",
-      isbnPlaceholder: "13 цифр (напр. 9780132350884)",
+      isbnPlaceholder: "13 цифр",
       titlePlaceholder: "Название книги",
       yearPlaceholder: (min, max) => `от ${min} до ${max}`,
       pricePlaceholder: "от 0.00 до 9999.99",

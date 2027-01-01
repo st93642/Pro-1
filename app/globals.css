@@ -185,3 +185,43 @@ html.locale-pending body {
     fill: #64748b;
   }
 }
+
+@media (max-width: 767px) {
+  button,
+  a,
+  select,
+  summary,
+  [role="menuitem"],
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]) {
+    min-height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media (max-width: 767px) {
+  [data-map="2d"] > div {
+    overflow: auto;
+  }
+
+  [data-map="2d"] > div > div:last-child {
+    justify-content: flex-start;
+  }
+
+  .architecture-map-2d {
+    width: 720px;
+    min-width: 720px;
+    height: auto;
+    max-width: none;
+    flex-shrink: 0;
+  }
+}
